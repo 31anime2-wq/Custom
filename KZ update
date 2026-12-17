@@ -1,0 +1,3532 @@
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
+
+if _G.__kz_kill then pcall(_G.__kz_kill); task.wait(0.3) end
+
+_G.__kz_shortcuts_db = _G.__kz_shortcuts_db or {}
+local SHORTCUT_DB = _G.__kz_shortcuts_db
+
+local function randomName()
+  local text = ""
+  for _ = 1, math.random(10, 16) do
+    text = text .. string.char(math.random(97, 122))
+  end
+  return text
+end
+
+local function getGuiParent()
+  if typeof(gethui) == "function" then
+    local ok, ui = pcall(gethui)
+    if ok and ui then return ui end
+  end
+  if typeof(get_hidden_gui) == "function" then
+    local ok, ui = pcall(get_hidden_gui)
+    if ok and ui then return ui end
+  end
+  local CoreGui = game:GetService("CoreGui")
+  if syn and typeof(syn.protect_gui) == "function" then
+    return CoreGui
+  end
+  local lp = Players.LocalPlayer
+  return CoreGui:FindFirstChild("RobloxGui") or (lp and lp:WaitForChild("PlayerGui"))
+end
+
+if not game:IsLoaded() then game.Loaded:Wait() end
+local lp = Players.LocalPlayer
+local playerGui = lp:WaitForChild("PlayerGui")
+
+local C = {
+  ice = Color3.fromRGB(96, 205, 255),
+  iceBright = Color3.fromRGB(165, 232, 255),
+  iceDeep = Color3.fromRGB(36, 118, 178),
+  glassBg = Color3.fromRGB(10, 18, 28),
+  glassCard = Color3.fromRGB(18, 30, 46),
+  off = Color3.fromRGB(38, 52, 70),
+  text = Color3.fromRGB(238, 248, 255),
+  dim = Color3.fromRGB(142, 168, 192),
+  ink = Color3.fromRGB(8, 18, 28),
+}
+
+local ST = {
+  auto = false,
+  autoHold = false,
+  autoSpamWS = true,
+  manualState = "LOBBY", -- "LOBBY" | "FFA" | "MATCH"
+  userOverrodeGrabCfg = false,
+  autoCfg = {
+    grab = {},
+    runner = {},
+    track = {},
+    passDist = 2.2,
+  },
+  holdCfg = {
+    takeAt = 0,
+    jukeDist = 8.0,
+    jukeDir = 1,
+    passAt = 1.5,
+    passDist = 2.2,
+    flick = false,
+    safeDist = 11.5,
+  },
+  combatCfg = {
+    assistLock = false,
+    fovAngle = 22,
+    smoothness = 0.04,
+  },
+}
+
+local CFG = {
+  GRAB_RANGE = 25,
+  MATCH_RANGE = 240,
+  FAST_TURN = 6.2,
+  FAST_GRAB_CD = 0.05,
+  DOUBLE_TAP = 0.45,
+  AUTO_ASSUME_TIME = 10,
+  AUTO_ENEMY_SPEED = 16,
+  QUEUE_WAIT_TIMEOUT = 6.0,
+  BOMB_AVOID_RADIUS = 19.5,
+  TRANSFER_RISK_RADIUS = 15.5,
+  GENERAL_ENEMY_BUFFER = 12.0,
+  BASE_WALK_SPEED = 16,
+  SUBTLE_BOOST_SPEED = 18.2,
+  MIN_SAFE_GRAB_TIME = 1.85,
+  GRAB_SAFETY_BUFFER = 0.65,
+}
+
+local GRAB_COOLDOWN = 0.07
+local GEAR_FALLBACK = {x0 = 0.50, y0 = 0.00, x1 = 0.70, y1 = 0.20}
+
+local conns, guis = {}, {}
+local function keep(c) conns[#conns + 1] = c; return c end
+local function alive() return not _G.__kz_killed end
+
+-- ================= محرك التحريك والدوران والتوجيه =================
+local D = {
+  pos = nil,
+  untilT = 0,
+  owner = nil,
+  flip = nil,
+  flipUntil = 0,
+  lastDir = nil,
+  wantJump = false,
+  overrideMove = nil,
+  facePos = nil,
+  lockedMoveDir = nil,
+  lockedMoveUntil = 0,
+  wallHopCooldown = 0,
+  stuckTimer = 0,
+  lastCheckPos = nil,
+  subtleSpeedUntil = 0,
+}
+
+local function setDrive(pos, owner, wantJump, overrideMove, facePos, subtleBoostSec)
+  D.pos = pos
+  D.untilT = os.clock() + 0.35
+  D.owner = owner
+  if wantJump ~= nil then D.wantJump = wantJump end
+  D.overrideMove = overrideMove
+  D.facePos = facePos
+  if subtleBoostSec and subtleBoostSec > 0 then
+    D.subtleSpeedUntil = math.max(D.subtleSpeedUntil, os.clock() + subtleBoostSec)
+  end
+end
+
+local function clearDrive()
+  D.flip = nil
+  D.flipUntil = 0
+  D.pos = nil
+  D.owner = nil
+  D.lastDir = nil
+  D.wantJump = false
+  D.overrideMove = nil
+  D.facePos = nil
+  D.lockedMoveDir = nil
+  D.lockedMoveUntil = 0
+  D.wallHopCooldown = 0
+  D.stuckTimer = 0
+  D.lastCheckPos = nil
+  D.subtleSpeedUntil = 0
+end
+
+_G.__kz_killed = false
+_G.__kz_kill = function()
+  _G.__kz_killed = true
+  clearDrive()
+  for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
+  pcall(function() RunService:UnbindFromRenderStep("KZDrive") end)
+  for _, g in ipairs(guis) do pcall(function() g:Destroy() end) end
+end
+
+-- ================= فحص إمكانية النط =================
+local function isJumpAllowed(hum)
+  if not hum then return false end
+  local jh = hum.UseJumpPower and hum.JumpPower or hum.JumpHeight
+  if jh and jh <= 0.1 then return false end
+  local okState, disabled = pcall(function()
+    return hum:GetStateEnabled(Enum.HumanoidStateType.Jumping) == false
+  end)
+  if okState and disabled then return false end
+  return true
+end
+
+-- ================= تحليل شكل الماب ونوع القيم والسلالم =================
+local MAP_INTEL = {
+  lastFullScan = 0,
+  scannedOnce = false,
+  hazardParts = {},
+  isJumpGame = false,
+  canJumpInGame = true,
+  hasWallHopGeometry = false,
+  gameShape = "STANDARD_ARENA",
+  climbRamps = {},
+  specialNodes = {},
+  highSpots = {},
+  gameType = "LOBBY",
+  matchActive = false,
+}
+
+local ROUTE_MEM = {
+  activeKey = nil,
+  activeStartPos = nil,
+  activeStartedAt = 0,
+  climbingFloorTargetY = nil,
+  openLaneDir = nil,
+  openLaneUntil = 0,
+  failedUntil = {},
+  proSnapSide = 1,
+  proSnapFlipAt = 0,
+}
+
+local SPECIAL_KEYWORDS = {
+  "shortcut", "glitch", "secret", "cheat", "skip", "exploit",
+  "jumppad", "jump_pad", "bounce", "bouncer", "boost", "speedpad",
+  "spring", "launch", "launcher", "portal", "tele", "warp",
+  "ledge", "walljump", "wall_jump", "climb", "stair", "ramp",
+  "step", "ladder", "vent", "bridge", "slope", "high", "top",
+}
+
+local function matchesSpecialKeyword(str)
+  if type(str) ~= "string" then return false end
+  local l = str:lower()
+  for _, kw in ipairs(SPECIAL_KEYWORDS) do
+    if l:find(kw, 1, true) then return true end
+  end
+  return false
+end
+
+local function isHazardPartName(name)
+  local n = tostring(name):lower()
+  return n:find("lava") or n:find("kill") or n:find("hazard") or n:find("acid")
+    or n:find("void") or n:find("spike") or n:find("death") or n:find("trap")
+end
+
+local function computeRampEndpoints(part)
+  local sz = part.Size
+  local cf = part.CFrame
+  local halfY = sz.Y * 0.5
+  local halfZ = sz.Z * 0.5
+  local halfX = sz.X * 0.5
+
+  local corners = {
+    cf:PointToWorldSpace(Vector3.new(-halfX, -halfY, -halfZ)),
+    cf:PointToWorldSpace(Vector3.new(halfX, -halfY, -halfZ)),
+    cf:PointToWorldSpace(Vector3.new(-halfX, -halfY, halfZ)),
+    cf:PointToWorldSpace(Vector3.new(halfX, -halfY, halfZ)),
+    cf:PointToWorldSpace(Vector3.new(-halfX, halfY, -halfZ)),
+    cf:PointToWorldSpace(Vector3.new(halfX, halfY, -halfZ)),
+    cf:PointToWorldSpace(Vector3.new(-halfX, halfY, halfZ)),
+    cf:PointToWorldSpace(Vector3.new(halfX, halfY, halfZ)),
+  }
+
+  local lowPt, highPt = corners[1], corners[1]
+  for _, pt in ipairs(corners) do
+    if pt.Y < lowPt.Y then lowPt = pt end
+    if pt.Y > highPt.Y then highPt = pt end
+  end
+
+  if (highPt - lowPt).Magnitude < 1.5 then
+    local horizSpan = math.max(halfX, halfZ)
+    lowPt = part.Position - cf.LookVector * horizSpan + Vector3.new(0, -halfY, 0)
+    highPt = part.Position + cf.LookVector * horizSpan + Vector3.new(0, halfY + 2.0, 0)
+    if highPt.Y < lowPt.Y then
+      lowPt, highPt = highPt, lowPt
+    end
+  end
+
+  local flatDiff = Vector3.new(highPt.X - lowPt.X, 0, highPt.Z - lowPt.Z)
+  local dirUnit = flatDiff.Magnitude > 0.1 and flatDiff.Unit or Vector3.new(0, 0, -1)
+  local baseEntry = Vector3.new(lowPt.X, lowPt.Y + 1.0, lowPt.Z) - (dirUnit * 2.2)
+  local topExit = Vector3.new(highPt.X, highPt.Y + 2.2, highPt.Z) + (dirUnit * 2.4)
+  return baseEntry, topExit
+end
+
+local function isClimbOrRampPart(inst)
+  if not inst or not inst:IsA("BasePart") then return false end
+  if isHazardPartName(inst.Name) then return false end
+  if inst:IsA("TrussPart") or inst:IsA("WedgePart") then return true end
+  if matchesSpecialKeyword(inst.Name) then return true end
+  if inst:GetAttribute("Shortcut") or inst:GetAttribute("Glitch") or inst:GetAttribute("JumpPad") or inst:GetAttribute("Boost") then
+    return true
+  end
+  if inst.CanCollide then
+    local sz = inst.Size
+    if math.max(sz.X, sz.Z) >= 2.5 and sz.Y >= 0.8 and math.abs(inst.CFrame.UpVector.Y) < 0.95 then
+      return true
+    end
+  end
+  return false
+end
+
+local function makeRouteKey(pos)
+  return string.format("%.0f_%.0f_%.0f", pos.X / 4, pos.Y / 4, pos.Z / 4)
+end
+
+local function recordShortcut(pos, topPos, kind, trickType)
+  local key = makeRouteKey(pos)
+  local existing = SHORTCUT_DB[key]
+  if existing then
+    existing.hits = (existing.hits or 1) + 1
+    existing.lastSeen = os.clock()
+    if topPos then existing.topPos = topPos end
+    if trickType then existing.trick = trickType end
+    return existing
+  end
+  local entry = {
+    id = key,
+    pos = pos,
+    topPos = topPos or (pos + Vector3.new(0, 9, 0)),
+    kind = kind or "shortcut",
+    trick = trickType or "climb",
+    hits = 1,
+    savedForever = true,
+  }
+  SHORTCUT_DB[key] = entry
+  return entry
+end
+
+local function applyNoJumpDefaultsIfNeeded()
+  if ST.userOverrodeGrabCfg then return end
+  if not MAP_INTEL.canJumpInGame then
+    ST.autoCfg.grab.take = 3
+    ST.autoCfg.grab.give = 1
+    ST.autoCfg.runner.take = 3
+    ST.autoCfg.runner.give = 1
+    ST.autoCfg.track.take = 3
+    ST.autoCfg.track.give = 1
+  end
+end
+
+local function resolveGameState()
+  if ST.manualState == "LOBBY" then
+    MAP_INTEL.gameType = "LOBBY"
+    MAP_INTEL.matchActive = false
+    return false, "LOBBY"
+  elseif ST.manualState == "FFA" then
+    MAP_INTEL.gameType = "FFA"
+    MAP_INTEL.matchActive = true
+    return true, "FFA"
+  else
+    MAP_INTEL.gameType = "MATCH"
+    MAP_INTEL.matchActive = true
+    return true, "MATCH"
+  end
+end
+
+local function inspectMapWorld(me, now)
+  local fullScan = (not MAP_INTEL.scannedOnce) or (now - MAP_INTEL.lastFullScan > 2.0)
+  if not fullScan then return end
+  MAP_INTEL.lastFullScan = now
+  MAP_INTEL.scannedOnce = true
+
+  local hazards = {}
+  local specials = {}
+  local climbs = {}
+  local highs = {}
+  local jumpHints = 0
+  local wallHopHints = 0
+  local verticalHints = 0
+
+  local lpChar = lp.Character
+  local lpHum = lpChar and lpChar:FindFirstChildOfClass("Humanoid")
+  local jumpOk = isJumpAllowed(lpHum)
+  MAP_INTEL.canJumpInGame = jumpOk
+  applyNoJumpDefaultsIfNeeded()
+
+  pcall(function()
+    local placeName = game.Name:lower()
+    if placeName:find("jump") or placeName:find("obby") or placeName:find("tower") then
+      jumpHints = jumpHints + 2
+    end
+
+    if lpHum and jumpOk then
+      local jPower = lpHum.UseJumpPower and lpHum.JumpPower or lpHum.JumpHeight
+      if jPower and jPower > 12 then
+        jumpHints = jumpHints + 2
+      end
+    end
+
+    local count = 0
+    for _, inst in ipairs(workspace:GetDescendants()) do
+      count = count + 1
+      if count > 5000 then break end
+
+      if inst:IsA("BasePart") then
+        local d = (inst.Position - me).Magnitude
+        if isHazardPartName(inst.Name) then
+          if d < 180 then
+            hazards[#hazards + 1] = {pos = inst.Position, radius = math.max(inst.Size.X, inst.Size.Z) * 0.5 + 3.5}
+          end
+        elseif d < 220 then
+          local nLow = inst.Name:lower()
+          if nLow:find("walljump") or nLow:find("wall_jump") or nLow:find("wallhop") or nLow:find("wall_hop") then
+            wallHopHints = wallHopHints + 1
+          end
+
+          if isClimbOrRampPart(inst) then
+            local basePt, topPt = computeRampEndpoints(inst)
+            local isPad = (nLow:find("pad") or nLow:find("bounce")
+              or nLow:find("boost") or nLow:find("spring")
+              or nLow:find("launch") or nLow:find("tele")
+              or nLow:find("portal")) ~= nil
+            if isPad then jumpHints = jumpHints + 1 end
+            local trick = isPad and "clutch_pad" or "climb"
+            recordShortcut(basePt, topPt, inst.Name, trick)
+            climbs[#climbs + 1] = {
+              basePos = basePt,
+              topPos = topPt,
+              name = inst.Name,
+              isPad = isPad,
+              trick = trick,
+            }
+            specials[#specials + 1] = {
+              pos = basePt,
+              topPos = topPt,
+              name = inst.Name,
+              isPad = isPad,
+              trick = trick,
+            }
+          elseif inst.CanCollide then
+            local sz = inst.Size
+            if sz.X >= 3.5 and sz.Z >= 3.5 and math.abs(inst.Position.Y - me.Y) > 4.5 and math.abs(inst.Position.Y - me.Y) < 75 then
+              verticalHints = verticalHints + 1
+              local hPt = Vector3.new(inst.Position.X, inst.Position.Y + sz.Y * 0.5 + 2.2, inst.Position.Z)
+              recordShortcut(hPt, hPt, inst.Name, "high_spot")
+              highs[#highs + 1] = {pos = hPt, name = inst.Name}
+            end
+          end
+        end
+      end
+    end
+  end)
+
+  MAP_INTEL.hazardParts = hazards
+  MAP_INTEL.climbRamps = climbs
+  MAP_INTEL.specialNodes = specials
+  MAP_INTEL.highSpots = highs
+  MAP_INTEL.isJumpGame = jumpOk and (jumpHints >= 2)
+  MAP_INTEL.hasWallHopGeometry = jumpOk and (wallHopHints >= 1)
+  if MAP_INTEL.isJumpGame then
+    MAP_INTEL.gameShape = "JUMP_OBBY"
+  elseif #climbs >= 1 or verticalHints >= 2 then
+    MAP_INTEL.gameShape = "VERTICAL_CLIMB"
+  else
+    MAP_INTEL.gameShape = "STANDARD_ARENA"
+  end
+end
+
+-- ================= أدوات اللاعبين والفرق والتحقق المرن من الخصوم الأحياء =================
+local TEAM_KEYS = {"Team", "Squad", "Group", "Alliance", "Faction", "Side", "Clan"}
+
+local function readTeamTag(obj)
+  if not obj then return nil end
+  for _, k in ipairs(TEAM_KEYS) do
+    local okA, attr = pcall(function() return obj:GetAttribute(k) end)
+    if okA and attr ~= nil and tostring(attr) ~= "" then
+      return tostring(attr)
+    end
+    local child = obj:FindFirstChild(k)
+    if child then
+      if child:IsA("ValueBase") then
+        local v = child.Value
+        if v ~= nil and tostring(v) ~= "" then
+          return tostring(v)
+        end
+      elseif child:IsA("Team") then
+        return child.Name
+      end
+    end
+  end
+  return nil
+end
+
+local function isTeammate(p)
+  if not p or p == lp then return true end
+  local myTeam = lp.Team
+  if myTeam and p.Team == myTeam then return true end
+  if lp.Neutral == false and p.Neutral == false and p.TeamColor == lp.TeamColor then
+    return true
+  end
+  local myTag = readTeamTag(lp) or readTeamTag(lp.Character)
+  local pTag = readTeamTag(p) or readTeamTag(p.Character)
+  if myTag ~= nil and pTag ~= nil and myTag == pTag then
+    return true
+  end
+  return false
+end
+
+local function isFriendlyChar(char)
+  if not char then return true end
+  if char == lp.Character then return true end
+  local p = Players:GetPlayerFromCharacter(char)
+  if p and isTeammate(p) then return true end
+  local myTag = readTeamTag(lp) or readTeamTag(lp.Character)
+  local cTag = readTeamTag(char)
+  if myTag ~= nil and cTag ~= nil and myTag == cTag then
+    return true
+  end
+  return false
+end
+
+local function getCharRoot(char)
+  if not char then return nil end
+  return char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso") or char.PrimaryPart
+end
+
+local function isInSameMatchSession(p, char, myRoot)
+  if not p or not char or not myRoot then return false end
+  if p:GetAttribute("Spectating") == true or p:GetAttribute("Spectator") == true then
+    return false
+  end
+  if char:GetAttribute("Spectating") == true then
+    return false
+  end
+  local tr = getCharRoot(char)
+  if not tr then return false end
+  local dist3D = (tr.Position - myRoot.Position).Magnitude
+  local dy = math.abs(tr.Position.Y - myRoot.Position.Y)
+  if dist3D > 360 or dy > 190 then
+    return false
+  end
+  return true
+end
+
+local function isAlivePlayer(p, char)
+  if not p or p == lp or not char then return false end
+  if not char.Parent or not char:IsDescendantOf(workspace) then return false end
+  if isTeammate(p) or isFriendlyChar(char) then return false end
+  local hum = char:FindFirstChildOfClass("Humanoid")
+  local root = getCharRoot(char)
+  if not hum or not root or hum.Health <= 0 then return false end
+  if hum:GetState() == Enum.HumanoidStateType.Dead then
+    return false
+  end
+  return true
+end
+
+local function validEnemyRoot(p, myRoot)
+  if not p or p == lp then return nil end
+  if isTeammate(p) then return nil end
+  local c = p.Character
+  if not isAlivePlayer(p, c) then return nil end
+  if not isInSameMatchSession(p, c, myRoot) then return nil end
+  local tr = getCharRoot(c)
+  if not tr or tr.Anchored then return nil end
+  return tr
+end
+
+-- ================= Assist Lock غير مكشوف عبر حركة يد المستخدم =================
+local manualTouches = {}
+local cameraTouches = {}
+local lastAssistAt = 0
+
+local MOVE_KEYS = {
+  Enum.KeyCode.W, Enum.KeyCode.A, Enum.KeyCode.S, Enum.KeyCode.D,
+  Enum.KeyCode.Up, Enum.KeyCode.Down, Enum.KeyCode.Left, Enum.KeyCode.Right,
+}
+local uiBlock = function(_pos) return false end
+
+local function applySubtleAssistFromDelta(deltaX, deltaY)
+  if not ST.combatCfg.assistLock or ST.manualState == "LOBBY" then return end
+  local now = os.clock()
+  if now - lastAssistAt < 0.025 then return end
+
+  local mag = math.sqrt(deltaX * deltaX + deltaY * deltaY)
+  if mag < 1.2 then return end
+
+  local cam = workspace.CurrentCamera
+  if not cam then return end
+  local char = lp.Character
+  local myRoot = getCharRoot(char)
+  if not myRoot then return end
+
+  local camPos = cam.CFrame.Position
+  local camLook = cam.CFrame.LookVector
+  local maxAngleRad = math.rad(ST.combatCfg.fovAngle or 22)
+
+  local bestHead, bestAngle = nil, maxAngleRad
+  for _, p in ipairs(Players:GetPlayers()) do
+    local tr = validEnemyRoot(p, myRoot)
+    if tr then
+      local head = tr.Parent:FindFirstChild("Head") or tr
+      local toTarget = head.Position - camPos
+      local dist = toTarget.Magnitude
+      if dist > 2.5 and dist < 130 then
+        local ang = math.acos(math.clamp(camLook:Dot(toTarget.Unit), -1, 1))
+        if ang < bestAngle then
+          bestAngle = ang
+          bestHead = head
+        end
+      end
+    end
+  end
+
+  if not bestHead then return end
+
+  local desiredDir = (bestHead.Position - camPos)
+  if desiredDir.Magnitude < 0.1 then return end
+  desiredDir = desiredDir.Unit
+
+  local flatLook = Vector3.new(camLook.X, 0, camLook.Z)
+  local flatWant = Vector3.new(desiredDir.X, 0, desiredDir.Z)
+  if flatLook.Magnitude < 0.01 or flatWant.Magnitude < 0.01 then return end
+  flatLook = flatLook.Unit
+  flatWant = flatWant.Unit
+
+  local crossY = flatLook.X * flatWant.Z - flatLook.Z * flatWant.X
+  local dotXZ = math.clamp(flatLook:Dot(flatWant), -1, 1)
+  local yawDiff = math.atan2(crossY, dotXZ)
+
+  local softFactor = math.clamp(ST.combatCfg.smoothness or 0.04, 0.015, 0.08)
+  local inputScale = math.clamp(mag / 25, 0.2, 1.0)
+  local microYaw = math.clamp(yawDiff * softFactor * inputScale, -0.008, 0.008)
+
+  if math.abs(microYaw) > 0.0002 then
+    lastAssistAt = now
+    local rx, ry, rz = cam.CFrame:ToOrientation()
+    cam.CFrame = CFrame.new(camPos) * CFrame.fromOrientation(rx, ry - microYaw, rz)
+  end
+end
+
+keep(UIS.InputBegan:Connect(function(input)
+  local cam = workspace.CurrentCamera
+  if not cam then return end
+  if input.UserInputType == Enum.UserInputType.Touch then
+    local pos = Vector2.new(input.Position.X, input.Position.Y)
+    if uiBlock(pos) then return end
+    if pos.X < cam.ViewportSize.X * 0.45 and pos.Y > cam.ViewportSize.Y * 0.45 then
+      manualTouches[input] = true
+    else
+      cameraTouches[input] = true
+    end
+  end
+end))
+
+keep(UIS.InputChanged:Connect(function(input)
+  if input.UserInputType == Enum.UserInputType.Touch and cameraTouches[input] then
+    applySubtleAssistFromDelta(input.Delta.X, input.Delta.Y)
+  elseif input.UserInputType == Enum.UserInputType.MouseMovement then
+    applySubtleAssistFromDelta(input.Delta.X, input.Delta.Y)
+  end
+end))
+
+keep(UIS.InputEnded:Connect(function(input)
+  manualTouches[input] = nil
+  cameraTouches[input] = nil
+end))
+
+local function touchHeld()
+  for input in pairs(manualTouches) do
+    local st = input.UserInputState
+    if st == Enum.UserInputState.End or st == Enum.UserInputState.Cancel then
+      manualTouches[input] = nil
+    end
+  end
+  return next(manualTouches) ~= nil
+end
+
+local function keyHeld()
+  if not UIS:GetFocusedTextBox() then
+    for _, k in ipairs(MOVE_KEYS) do
+      if UIS:IsKeyDown(k) then return true end
+    end
+  end
+  local ok, res = pcall(function()
+    for _, io in ipairs(UIS:GetGamepadState(Enum.UserInputType.Gamepad1)) do
+      if io.KeyCode == Enum.KeyCode.Thumbstick1 and io.Position.Magnitude > 0.25 then return true end
+    end
+    return false
+  end)
+  return ok and res == true
+end
+
+local function anyHeld() return touchHeld() or keyHeld() end
+
+-- ================= أدوات القنبلة والالتقاط المحسّنة =================
+local function reallyVisible(o)
+  local cur = o
+  while cur and cur ~= game do
+    if cur:IsA("GuiObject") and not cur.Visible then return false end
+    if cur:IsA("ScreenGui") then return cur.Enabled end
+    cur = cur.Parent
+  end
+  return true
+end
+
+local function findBomb(char)
+  if not char or not char.Parent then return nil end
+  local hum = char:FindFirstChildOfClass("Humanoid")
+  if not hum or hum.Health <= 0 then return nil end
+  local fallback
+  for _, it in ipairs(char:GetChildren()) do
+    if it:IsA("Tool") then
+      local n = it.Name:lower()
+      if n:find("bomb") or n:find("tag") or n:find("pass") or n:find("grab") or it.Name:find("قنبل") or it.Name:find("مسك") then
+        return it
+      end
+      fallback = fallback or it
+    end
+  end
+  local bp = Players:GetPlayerFromCharacter(char)
+  if bp and bp:FindFirstChild("Backpack") then
+    for _, it in ipairs(bp.Backpack:GetChildren()) do
+      if it:IsA("Tool") then
+        local n = it.Name:lower()
+        if n:find("bomb") or n:find("tag") or n:find("pass") or n:find("grab") or it.Name:find("قنبل") or it.Name:find("مسك") then
+          return it
+        end
+      end
+    end
+  end
+  return fallback
+end
+
+local function hasBomb(c) return findBomb(c) ~= nil end
+
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Exclude
+
+local function refreshFilter()
+  local list = {}
+  for _, p in ipairs(Players:GetPlayers()) do
+    if p.Character then table.insert(list, p.Character) end
+  end
+  rayParams.FilterDescendantsInstances = list
+end
+
+local lastGrab = 0
+local function tryGrab(targetChar, targetRoot, myChar, myRoot, cd, _all)
+  if targetChar and isFriendlyChar(targetChar) then return end
+  local targetPlayer = targetChar and Players:GetPlayerFromCharacter(targetChar)
+  if targetPlayer and (isTeammate(targetPlayer) or not isAlivePlayer(targetPlayer, targetChar)) then return end
+  local now = os.clock()
+  if now - lastGrab < (cd or GRAB_COOLDOWN) then return end
+  lastGrab = now
+
+  local hum = myChar and myChar:FindFirstChildOfClass("Humanoid")
+  local activeTool = myChar and myChar:FindFirstChildOfClass("Tool")
+
+  if not activeTool and hum and lp and lp:FindFirstChild("Backpack") then
+    for _, bTool in ipairs(lp.Backpack:GetChildren()) do
+      if bTool:IsA("Tool") then
+        pcall(function() hum:EquipTool(bTool) end)
+        activeTool = bTool
+        break
+      end
+    end
+  end
+
+  if activeTool then
+    pcall(function() activeTool:Activate() end)
+    for _, desc in ipairs(activeTool:GetDescendants()) do
+      if desc:IsA("RemoteEvent") then
+        pcall(function()
+          if targetRoot then
+            desc:FireServer(targetRoot, targetRoot.Position, targetChar)
+          else
+            desc:FireServer()
+          end
+        end)
+      end
+    end
+  end
+
+  for _, item in ipairs(myChar:GetChildren()) do
+    if item:IsA("Tool") then
+      pcall(function() item:Activate() end)
+    end
+  end
+
+  if targetRoot then
+    for _, d in ipairs(targetChar:GetDescendants()) do
+      if d:IsA("ProximityPrompt") and d.Enabled then
+        local pPos = d.Parent and d.Parent:IsA("BasePart") and d.Parent.Position or targetRoot.Position
+        if (pPos - targetRoot.Position).Magnitude < 27 then
+          if fireproximityprompt then
+            pcall(fireproximityprompt, d)
+          else
+            pcall(function() d:InputHoldBegin(); task.delay(0.05, function() pcall(function() d:InputHoldEnd() end) end) end)
+          end
+        end
+      end
+    end
+  end
+
+  if isJumpAllowed(hum) and myRoot and targetRoot and (targetRoot.Position - myRoot.Position).Magnitude < 13 then
+    pcall(function()
+      if hum then hum.Jump = true end
+    end)
+  end
+end
+
+-- ================= اختصارات احترافية، صعود السلالم، ومسار مفتوح =================
+local function canDoWallHop(hum)
+  if not isJumpAllowed(hum) then return false end
+  if MAP_INTEL.gameShape == "STANDARD_ARENA" and not MAP_INTEL.hasWallHopGeometry then
+    return false
+  end
+  return MAP_INTEL.isJumpGame or MAP_INTEL.hasWallHopGeometry
+end
+
+local function onStairOrSlope(root, dir)
+  if not root or not dir or dir.Magnitude < 0.05 then return false end
+  local origin = root.Position + dir.Unit * 1.4 + Vector3.new(0, 1.5, 0)
+  local hit = workspace:Raycast(origin, Vector3.new(0, -6.5, 0), rayParams)
+  if hit and hit.Instance and hit.Instance.CanCollide then
+    if isClimbOrRampPart(hit.Instance) then
+      local bPt, tPt = computeRampEndpoints(hit.Instance)
+      recordShortcut(bPt, tPt, hit.Instance.Name, "climb")
+      return true
+    end
+    if math.abs(hit.Normal.Y) < 0.88 then
+      return true
+    end
+  end
+  return false
+end
+
+local STEER = {}
+local function steerClear(from, dir, maxL)
+  local side = Vector3.new(-dir.Z, 0, dir.X) * 1.5
+  local shortest = maxL
+  for _, off in ipairs({Vector3.zero, side, -side}) do
+    for _, yOff in ipairs({0, -2}) do
+      local o = from + off + Vector3.new(0, yOff, 0)
+      local hit = workspace:Raycast(o, dir * maxL, rayParams)
+      if hit and hit.Instance.CanCollide then shortest = math.min(shortest, hit.Distance) end
+    end
+  end
+  return shortest
+end
+
+local function hasWallInFront(from, dir, distCheck)
+  local d = distCheck or 4.5
+  for _, yOff in ipairs({-1.5, 0, 1.5}) do
+    local o = Vector3.new(from.X, from.Y + yOff, from.Z)
+    local hit = workspace:Raycast(o, dir * d, rayParams)
+    if hit and hit.Instance and hit.Instance.CanCollide then
+      return true, hit.Distance, hit.Normal
+    end
+  end
+  return false, d, nil
+end
+
+local function findOpenLaneDir(me, preferredDir, avoidPos)
+  local bestDir, bestScore = nil, -1e9
+  for i = 0, 15 do
+    local ang = i * math.pi / 8
+    local d = Vector3.new(math.cos(ang), 0, math.sin(ang))
+    local clearDist = steerClear(me, d, 16)
+    local sc = clearDist * 3.2
+    if preferredDir and preferredDir.Magnitude > 0.05 then
+      sc = sc + d:Dot(preferredDir.Unit) * 16
+    end
+    if avoidPos then
+      local endPt = me + d * math.min(clearDist, 12)
+      sc = sc + math.clamp((endPt - avoidPos).Magnitude, 0, 45) * 0.9
+    end
+    if clearDist < 6.0 then sc = sc - 50 end
+    if sc > bestScore then
+      bestScore = sc
+      bestDir = d
+    end
+  end
+  return bestDir or preferredDir
+end
+
+function STEER.around(from, want, flip)
+  local look = 7.5
+  if steerClear(from, want, look) >= look then return want, nil end
+  local first = flip or 1
+  local best, bestScore, bestSide = nil, -1e9, first
+  for _, deg in ipairs({25, 50, 75, 100, 130, 155, 180}) do
+    local rad = math.rad(deg)
+    for _, sd in ipairs({first, -first}) do
+      local a = rad * sd
+      local d = Vector3.new(want.X * math.cos(a) - want.Z * math.sin(a), 0,
+                            want.X * math.sin(a) + want.Z * math.cos(a))
+      local c = steerClear(from, d, look)
+      if c >= look then return d, sd end
+      local sc = c * 2.2 - deg * 0.03
+      if sc > bestScore then best, bestScore, bestSide = d, sc, sd end
+    end
+  end
+  return best or want, bestSide
+end
+
+local function tryWallHopOrClutch(hum, root, dir, enemyPos, now)
+  if not canDoWallHop(hum) or now < D.wallHopCooldown then return false end
+  local me = root.Position
+  local dToEnemy = enemyPos and (enemyPos - me).Magnitude or 999
+  if enemyPos and dToEnemy > 18 then return false end
+
+  local moveDir = (dir and dir.Magnitude > 0.05) and dir.Unit or Vector3.new(0, 0, -1)
+  local wallHit, wDist, wNormal = hasWallInFront(me, moveDir, 3.2)
+  if wallHit and wDist < 3.0 and wNormal then
+    local hopDir = (moveDir - wNormal * 1.15)
+    hopDir = Vector3.new(hopDir.X, 0, hopDir.Z)
+    if hopDir.Magnitude < 0.1 then
+      hopDir = Vector3.new(-wNormal.Z, 0, wNormal.X)
+    else
+      hopDir = hopDir.Unit
+    end
+    recordShortcut(me, me + Vector3.new(0, 8, 0), "wall_hop_spot", "wall_hop")
+    D.lockedMoveDir = hopDir
+    D.lockedMoveUntil = now + 0.35
+    D.wallHopCooldown = now + 0.85
+    pcall(function() hum.Jump = true end)
+    return true
+  end
+
+  return false
+end
+
+local function findClimbOrShortcutTarget(me, targetPos, avoidPos, modeHint)
+  local now = os.clock()
+  inspectMapWorld(me, now)
+
+  if ROUTE_MEM.activeKey and ROUTE_MEM.activeStartPos and (now - ROUTE_MEM.activeStartedAt) > 2.6 then
+    if (me - ROUTE_MEM.activeStartPos).Magnitude < 4.5 then
+      ROUTE_MEM.failedUntil[ROUTE_MEM.activeKey] = now + 5.0
+      ROUTE_MEM.activeKey = nil
+      ROUTE_MEM.activeStartPos = nil
+    end
+  end
+
+  local dyTarget = targetPos.Y - me.Y
+  local enemyIsAbove = dyTarget > 2.0
+  local enemyIsBelow = dyTarget < -2.0
+  local directHoriz = Vector3.new(targetPos.X - me.X, 0, targetPos.Z - me.Z).Magnitude
+  local bestPoint, bestScore, bestTag, bestKey = nil, -1e9, nil, nil
+
+  if enemyIsAbove then
+    for _, cl in ipairs(MAP_INTEL.climbRamps) do
+      if cl.isPad and not MAP_INTEL.canJumpInGame then
+        continue
+      end
+      local clKey = makeRouteKey(cl.basePos)
+      if not (ROUTE_MEM.failedUntil[clKey] and now < ROUTE_MEM.failedUntil[clKey]) then
+        local dToBase = (cl.basePos - me).Magnitude
+        local dToTop = (cl.topPos - me).Magnitude
+        local topReachesLevel = cl.topPos.Y >= (targetPos.Y - 2.5)
+        local topNearEnemy = (cl.topPos - targetPos).Magnitude < 75
+        if dToBase < 170 and (topReachesLevel or topNearEnemy) then
+          local sc = 275 - dToBase * 0.85 - (cl.topPos - targetPos).Magnitude * 0.4
+          if topReachesLevel then sc = sc + 85 end
+          if dToBase < 6.5 and dToTop > 2.0 then
+            bestPoint = cl.topPos
+            bestTag = "صعود السلم"
+            bestKey = clKey
+            if sc + 145 > bestScore then bestScore = sc + 145 end
+          elseif sc > bestScore then
+            bestScore = sc
+            bestPoint = cl.basePos
+            bestTag = "يتجه للسلم"
+            bestKey = clKey
+          end
+        end
+      end
+    end
+
+    for _, hs in ipairs(MAP_INTEL.highSpots) do
+      if not MAP_INTEL.canJumpInGame then
+        break
+      end
+      local hsKey = makeRouteKey(hs.pos)
+      if not (ROUTE_MEM.failedUntil[hsKey] and now < ROUTE_MEM.failedUntil[hsKey]) then
+        local dToHs = (hs.pos - me).Magnitude
+        if dToHs > 1.5 and dToHs < 150 and hs.pos.Y >= (targetPos.Y - 2.0) then
+          local sc = 200 - dToHs * 0.75 - (hs.pos - targetPos).Magnitude * 0.4
+          if sc > bestScore then
+            bestScore = sc
+            bestPoint = hs.pos
+            bestTag = "صعود للمرتفع"
+            bestKey = hsKey
+          end
+        end
+      end
+    end
+  end
+
+  if bestPoint then
+    if bestKey and ROUTE_MEM.activeKey ~= bestKey then
+      ROUTE_MEM.activeKey = bestKey
+      ROUTE_MEM.activeStartPos = me
+      ROUTE_MEM.activeStartedAt = now
+    end
+    return bestPoint, bestTag
+  end
+
+  for key, entry in pairs(SHORTCUT_DB) do
+    if not MAP_INTEL.canJumpInGame and (entry.trick == "wall_hop" or entry.trick == "clutch_pad") then
+      continue
+    end
+    if not (ROUTE_MEM.failedUntil[key] and now < ROUTE_MEM.failedUntil[key]) then
+      local basePt = entry.pos
+      local topPt = entry.topPos or (basePt + Vector3.new(0, 9, 0))
+      local candidatePt = enemyIsAbove and basePt or topPt
+      local dMe = (candidatePt - me).Magnitude
+      if dMe > 1.2 and dMe < 160 then
+        local dGoal = (topPt - targetPos).Magnitude
+        local savesDistance = (dMe + dGoal) < (directHoriz * 0.92)
+        if savesDistance or (enemyIsBelow and (me.Y - basePt.Y) > 2.0) or (enemyIsAbove and topPt.Y >= targetPos.Y - 2.0) then
+          local sc = 165 - dMe * 0.6 - dGoal * 0.65
+          if modeHint == "clutch" then sc = sc + 25 end
+          if avoidPos then
+            sc = sc + math.clamp((candidatePt - avoidPos).Magnitude, 0, 45) * 0.6
+          end
+          if sc > bestScore then
+            bestScore = sc
+            bestPoint = candidatePt
+            bestTag = entry.trick or "اختصار"
+            bestKey = key
+          end
+        end
+      end
+    end
+  end
+
+  if bestPoint and bestKey and ROUTE_MEM.activeKey ~= bestKey then
+    ROUTE_MEM.activeKey = bestKey
+    ROUTE_MEM.activeStartPos = me
+    ROUTE_MEM.activeStartedAt = now
+  end
+
+  return bestPoint, bestTag
+end
+
+local function shouldSmartJump(hum, root, dir, targetPos, threatPos)
+  if not isJumpAllowed(hum) or not MAP_INTEL.canJumpInGame then return false end
+  local me = root.Position
+  local state = hum:GetState()
+  if state == Enum.HumanoidStateType.Jumping or state == Enum.HumanoidStateType.Freefall then
+    return false
+  end
+
+  if dir and dir.Magnitude > 0.05 then
+    if onStairOrSlope(root, dir) then
+      return false
+    end
+    local aheadGround = workspace:Raycast(me + dir.Unit * 4.5 + Vector3.new(0, 2, 0), Vector3.new(0, -20, 0), rayParams)
+    if not aheadGround then
+      return false
+    end
+  end
+
+  if MAP_INTEL.isJumpGame and targetPos and (targetPos.Y - me.Y) > 3.2 and not onStairOrSlope(root, dir or Vector3.new(0, 0, -1)) then
+    return true
+  end
+
+  if threatPos and MAP_INTEL.isJumpGame then
+    local dThreat = (threatPos - me).Magnitude
+    if dThreat < 11 and (threatPos.Y - me.Y) > 2.0 then
+      return true
+    end
+  end
+
+  return false
+end
+
+-- ================= محرك التحريك السلس + اتجاه طبيعي غير مكشوف =================
+local lastAutoJump = 0
+local savedBaseSpeed = nil
+
+RunService:BindToRenderStep("KZDrive", Enum.RenderPriority.Input.Value + 1, function()
+  local nowT = os.clock()
+  local char = lp.Character
+  local hum = char and char:FindFirstChildOfClass("Humanoid")
+  local root = getCharRoot(char)
+  if not hum or not root or hum.Health <= 0 or root.Anchored then return end
+
+  local jumpAllowed = isJumpAllowed(hum)
+
+  if (ST.auto or ST.autoHold) and not anyHeld() and nowT < D.subtleSpeedUntil then
+    if not savedBaseSpeed then savedBaseSpeed = hum.WalkSpeed end
+    local targetSpd = math.max(savedBaseSpeed or CFG.BASE_WALK_SPEED, CFG.SUBTLE_BOOST_SPEED)
+    if math.abs(hum.WalkSpeed - targetSpd) > 0.05 then
+      hum.WalkSpeed = targetSpd
+    end
+  elseif savedBaseSpeed then
+    hum.WalkSpeed = savedBaseSpeed
+    savedBaseSpeed = nil
+  end
+
+  if anyHeld() then return end
+
+  if D.overrideMove ~= nil then
+    hum:Move(D.overrideMove, false)
+    return
+  end
+
+  if not D.pos or nowT > D.untilT then
+    hum:Move(Vector3.zero, false)
+    return
+  end
+
+  if not D.lastCheckPos then D.lastCheckPos = root.Position end
+  local movedSince = (root.Position - D.lastCheckPos).Magnitude
+  if movedSince > 2.5 then
+    D.lastCheckPos = root.Position
+    D.stuckTimer = 0
+  else
+    D.stuckTimer = D.stuckTimer + (1 / 60)
+    if D.stuckTimer > 0.65 then
+      D.stuckTimer = 0
+      D.lastCheckPos = root.Position
+      local openDir = findOpenLaneDir(root.Position, D.lastDir, nil)
+      if openDir then
+        ROUTE_MEM.openLaneDir = openDir
+        ROUTE_MEM.openLaneUntil = nowT + 0.85
+      end
+    end
+  end
+
+  local d = Vector3.new(D.pos.X - root.Position.X, 0, D.pos.Z - root.Position.Z)
+  local dist = d.Magnitude
+
+  if dist > 0.25 then
+    local rawDir = d.Unit
+    if nowT < ROUTE_MEM.openLaneUntil and ROUTE_MEM.openLaneDir then
+      rawDir = ROUTE_MEM.openLaneDir
+    elseif D.lockedMoveDir and nowT < D.lockedMoveUntil then
+      rawDir = D.lockedMoveDir
+    end
+
+    local onSlope = onStairOrSlope(root, rawDir)
+    local wallAhead, wallDist = hasWallInFront(root.Position, rawDir, 3.4)
+
+    if onSlope then
+      hum:Move(rawDir, false)
+      D.lastDir = rawDir
+      return
+    end
+
+    if wallAhead and wallDist < 2.6 then
+      local openDir = findOpenLaneDir(root.Position, rawDir, nil)
+      if openDir then
+        ROUTE_MEM.openLaneDir = openDir
+        ROUTE_MEM.openLaneUntil = nowT + 0.70
+        rawDir = openDir
+      end
+      if MAP_INTEL.isJumpGame and jumpAllowed and nowT - lastAutoJump > 0.55 then
+        lastAutoJump = nowT
+        pcall(function() hum.Jump = true end)
+      end
+    elseif D.wantJump and jumpAllowed and nowT - lastAutoJump > 0.55 then
+      if shouldSmartJump(hum, root, rawDir, D.pos, nil) then
+        lastAutoJump = nowT
+        pcall(function() hum.Jump = true end)
+      end
+    end
+
+    local dir, side = STEER.around(root.Position, rawDir, D.flip)
+    if side then D.flip, D.flipUntil = side, nowT + 0.75
+    elseif D.flip and nowT > (D.flipUntil or 0) then D.flip = nil end
+    if D.lastDir and dir:Dot(D.lastDir) > -0.35 then
+      local sm = D.lastDir:Lerp(dir, 0.88)
+      if sm.Magnitude > 0.01 then dir = sm.Unit end
+    end
+    D.lastDir = dir
+
+    hum:Move(dir, false)
+  else
+    hum:Move(Vector3.zero, false)
+  end
+end)
+
+-- ================= ذكاء اللوبي =================
+local QUEUE = {
+  lastClick = 0,
+  currentTarget = nil,
+  assignedAt = 0,
+  skipped = setmetatable({}, {__mode = "k"}),
+}
+
+local MATCH_ENTRY_WORDS = {"play", "join", "queue", "match", "arena", "دخول", "لعب", "مباراه", "مباراة"}
+local IGNORE_WORDS = {"shop", "store", "crate", "spin", "trade", "settings", "setting", "info", "help", "vip", "متجر", "اعدادات", "معلومات"}
+
+local function containsAny(str, arr)
+  if type(str) ~= "string" then return false end
+  local l = str:lower()
+  for _, w in ipairs(arr) do
+    if l:find(w, 1, true) then return true end
+  end
+  return false
+end
+
+local function isNotMatchEntry(textOrName)
+  return containsAny(textOrName, IGNORE_WORDS)
+end
+
+local function isReservedOrOccupied(inst, pos)
+  if not inst then return false end
+  local combined = tostring(inst.Name)
+  if inst:IsA("TextButton") then combined = combined .. " " .. tostring(inst.Text) end
+  local l = combined:lower()
+  if l:find("full") or l:find("reserved") or l:find("locked") or l:find("busy") or l:find("ممتلئ") or l:find("محجوز") or l:find("مقفول") then
+    return true
+  end
+  if pos then
+    local nearCount = 0
+    for _, p in ipairs(Players:GetPlayers()) do
+      if p ~= lp and p.Character then
+        local r = getCharRoot(p.Character)
+        if r and (r.Position - pos).Magnitude < 6.5 then
+          nearCount = nearCount + 1
+        end
+      end
+    end
+    if nearCount >= 2 then
+      return true
+    end
+  end
+  return false
+end
+
+local function findQueueCandidates(me)
+  local list = {}
+  pcall(function()
+    for _, d in ipairs(playerGui:GetDescendants()) do
+      if (d:IsA("TextButton") or d:IsA("ImageButton")) and reallyVisible(d) then
+        local own = false
+        for _, g in ipairs(guis) do
+          if d:IsDescendantOf(g) then own = true; break end
+        end
+        if not own and not QUEUE.skipped[d] then
+          local txt = d:IsA("TextButton") and d.Text or ""
+          local combo = d.Name .. " " .. txt
+          if containsAny(combo, MATCH_ENTRY_WORDS) and not isNotMatchEntry(combo) and not isReservedOrOccupied(d, nil) then
+            table.insert(list, {kind = "ui", inst = d, pos = me})
+          end
+        end
+      end
+    end
+  end)
+
+  pcall(function()
+    for _, d in ipairs(workspace:GetDescendants()) do
+      if not QUEUE.skipped[d] then
+        if d:IsA("ClickDetector") and d.Parent and d.Parent:IsA("BasePart") then
+          local n = d.Parent.Name .. " " .. d.Name
+          if containsAny(n, MATCH_ENTRY_WORDS) and not isNotMatchEntry(n) and not isReservedOrOccupied(d.Parent, d.Parent.Position) then
+            table.insert(list, {kind = "click", inst = d, part = d.Parent, pos = d.Parent.Position})
+          end
+        elseif d:IsA("ProximityPrompt") and d.Enabled and d.Parent and d.Parent:IsA("BasePart") then
+          local n = d.Parent.Name .. " " .. d.ActionText .. " " .. d.ObjectText
+          if containsAny(n, MATCH_ENTRY_WORDS) and not isNotMatchEntry(n) and not isReservedOrOccupied(d.Parent, d.Parent.Position) then
+            table.insert(list, {kind = "prompt", inst = d, part = d.Parent, pos = d.Parent.Position})
+          end
+        elseif d:IsA("BasePart") and d.CanCollide == false then
+          local n = d.Name
+          if (n:lower():find("queue") or n:lower():find("match") or n:lower():find("arena") or n:lower():find("portal"))
+            and not isNotMatchEntry(n) and not isReservedOrOccupied(d, d.Position) then
+            table.insert(list, {kind = "pad", inst = d, part = d, pos = d.Position})
+          end
+        end
+      end
+    end
+  end)
+
+  table.sort(list, function(a, b)
+    return (a.pos - me).Magnitude < (b.pos - me).Magnitude
+  end)
+  return list
+end
+
+local function outsideMatchStep(_char, _hum, root, now)
+  local me = root.Position
+  local cands = findQueueCandidates(me)
+
+  if #cands > 0 then
+    if not QUEUE.currentTarget
+      or QUEUE.skipped[QUEUE.currentTarget.inst]
+      or isReservedOrOccupied(QUEUE.currentTarget.inst, QUEUE.currentTarget.pos)
+      or (now - QUEUE.assignedAt > CFG.QUEUE_WAIT_TIMEOUT) then
+      if QUEUE.currentTarget then QUEUE.skipped[QUEUE.currentTarget.inst] = true end
+      QUEUE.currentTarget = nil
+      for _, cand in ipairs(cands) do
+        if not QUEUE.skipped[cand.inst] and not isReservedOrOccupied(cand.inst, cand.pos) then
+          QUEUE.currentTarget = cand
+          QUEUE.assignedAt = now
+          break
+        end
+      end
+    end
+
+    local tgt = QUEUE.currentTarget
+    if not tgt then
+      setDrive(nil, "auto", false, Vector3.zero, nil, 0)
+      return "باللوبي — المباريات مشغولة، متوقف"
+    end
+
+    if tgt.kind == "ui" then
+      if now - QUEUE.lastClick > 0.75 then
+        QUEUE.lastClick = now
+        pcall(function()
+          if tgt.inst.Activated then tgt.inst:Activated() end
+          for _, sig in ipairs({"MouseButton1Click", "MouseButton1Down", "Activated"}) do
+            if tgt.inst[sig] and getconnections then
+              for _, c in ipairs(getconnections(tgt.inst[sig])) do
+                pcall(function() c:Fire() end)
+              end
+            end
+          end
+        end)
+      end
+      setDrive(nil, "auto", false, Vector3.zero, nil, 0)
+      return "باللوبي — يطلب دخول مباراة متاحة..."
+    end
+
+    local dist = (tgt.pos - me).Magnitude
+    if dist > 4.2 then
+      local flat = Vector3.new(tgt.pos.X - me.X, 0, tgt.pos.Z - me.Z)
+      local dir = flat.Magnitude > 0.1 and flat.Unit or Vector3.new(1, 0, 0)
+      local stDir = STEER.around(me, dir, D.flip)
+      setDrive(me + stDir * 12, "auto", false, nil, tgt.pos, 0)
+      return "باللوبي — يتجه لمباراة غير محجوزة..."
+    end
+
+    if now - QUEUE.lastClick > 0.65 then
+      QUEUE.lastClick = now
+      if tgt.kind == "click" and fireclickdetector then pcall(fireclickdetector, tgt.inst)
+      elseif tgt.kind == "prompt" and fireproximityprompt then pcall(fireproximityprompt, tgt.inst) end
+    end
+    setDrive(nil, "auto", false, Vector3.zero, nil, 0)
+    return "باللوبي — بانتظار بدء المباراة"
+  end
+
+  setDrive(nil, "auto", false, Vector3.zero, nil, 0)
+  return "باللوبي — متوقف (لا توجد مباراة متاحة)"
+end
+
+-- ================= قراءة حركة الخصم وتوقع موقعه المستقبلي =================
+local G = {heldAt = 0, smooth = nil, lastTr = nil, lastT = 0, hist = nil, histTr = nil, lastDir = nil, lastLook = nil, lastLookT = nil}
+local function grabReset()
+  G.smooth = nil; G.lastTr = nil; G.lastDir = nil; G.hist = nil; G.histTr = nil; G.lastLook = nil; G.lastLookT = nil
+end
+
+local function turnRate(tr, now)
+  local rate, moveRate = 0, 0
+  local lv = tr.CFrame.LookVector
+  local lk = Vector3.new(lv.X, 0, lv.Z)
+  if lk.Magnitude > 0.01 then
+    lk = lk.Unit
+    if G.lastLook and G.lastLookT then
+      local dot = math.clamp(lk:Dot(G.lastLook), -1, 1)
+      rate = math.acos(dot) / math.max(now - G.lastLookT, 1 / 120)
+    end
+    G.lastLook = lk
+    G.lastLookT = now
+  end
+  local rv = tr.AssemblyLinearVelocity
+  local v = Vector3.new(rv.X, 0, rv.Z)
+  if v.Magnitude > 2 then
+    if G.lastDir and G.lastDirT then
+      local dot = math.clamp(v.Unit:Dot(G.lastDir), -1, 1)
+      moveRate = math.acos(dot) / math.max(now - G.lastDirT, 1 / 120)
+    end
+    G.lastDir = v.Unit
+    G.lastDirT = now
+  else
+    G.lastDir = nil
+  end
+  return math.max(rate, moveRate, math.abs(tr.AssemblyAngularVelocity.Y))
+end
+
+local function trackTarget(tr, now)
+  if G.histTr ~= tr or not G.hist then G.hist = {}; G.histTr = tr end
+  local h = G.hist
+  h[#h + 1] = {t = now, p = tr.Position}
+  while #h > 7 and now - h[1].t > 0.55 do table.remove(h, 1) end
+  if #h < 2 then
+    local rv = tr.AssemblyLinearVelocity
+    return Vector3.new(rv.X, 0, rv.Z), Vector3.zero, 0
+  end
+
+  local last = h[#h]
+  local prev = h[#h - 1]
+  local first = h[1]
+
+  local dtRecent = math.max(last.t - prev.t, 0.02)
+  local vRecent = Vector3.new(last.p.X - prev.p.X, 0, last.p.Z - prev.p.Z) / dtRecent
+
+  local dtSpan = math.max(last.t - first.t, 0.04)
+  local vAvg = Vector3.new(last.p.X - first.p.X, 0, last.p.Z - first.p.Z) / dtSpan
+
+  local vBlend = vRecent:Lerp(vAvg, 0.35)
+  if vBlend.Magnitude > 85 then vBlend = Vector3.zero end
+
+  local accel = (vRecent - vAvg) / dtSpan
+  accel = Vector3.new(math.clamp(accel.X, -55, 55), 0, math.clamp(accel.Z, -55, 55))
+
+  local yawTurnRate = 0
+  if #h >= 3 then
+    local mid = h[math.floor(#h / 2) + 1]
+    local d1 = Vector3.new(mid.p.X - first.p.X, 0, mid.p.Z - first.p.Z)
+    local d2 = Vector3.new(last.p.X - mid.p.X, 0, last.p.Z - mid.p.Z)
+    if d1.Magnitude > 0.4 and d2.Magnitude > 0.4 then
+      local u1, u2 = d1.Unit, d2.Unit
+      local crossY = u1.X * u2.Z - u1.Z * u2.X
+      local dot = math.clamp(u1:Dot(u2), -1, 1)
+      yawTurnRate = math.atan2(crossY, dot) / math.max(dtSpan * 0.5, 0.04)
+      yawTurnRate = math.clamp(yawTurnRate, -8.0, 8.0)
+    end
+  end
+
+  return vBlend, accel, yawTurnRate
+end
+
+local function predictFuturePoint(me, tr, speed, vOverride, accelOverride, turnRateRad)
+  local tp = tr.Position
+  local rv = tr.AssemblyLinearVelocity
+  local v = vOverride or Vector3.new(rv.X, 0, rv.Z)
+  local acc = accelOverride or Vector3.zero
+  local omega = turnRateRad or 0
+  if v.Magnitude > 85 then v = Vector3.zero end
+  if v.Magnitude < 1.2 then return tp, true, Vector3.zero end
+
+  local horizDist = Vector3.new(tp.X - me.X, 0, tp.Z - me.Z).Magnitude
+  local leadT = math.clamp(horizDist / math.max(speed, 16), 0.10, 0.58)
+
+  local simV = v
+  local simPos = tp
+  local steps = 4
+  local dtStep = leadT / steps
+  for _ = 1, steps do
+    if math.abs(omega) > 0.15 then
+      local ang = omega * dtStep
+      local cosA, sinA = math.cos(ang), math.sin(ang)
+      simV = Vector3.new(simV.X * cosA - simV.Z * sinA, 0, simV.X * sinA + simV.Z * cosA)
+    end
+    simV = simV + acc * dtStep
+    if simV.Magnitude > 38 then simV = simV.Unit * 38 end
+    simPos = simPos + simV * dtStep
+  end
+
+  local deltaMove = Vector3.new(simPos.X - tp.X, 0, simPos.Z - tp.Z)
+  if deltaMove.Magnitude > 11.5 then
+    deltaMove = deltaMove.Unit * 11.5
+  end
+
+  local rawFuture = tp + deltaMove
+  if deltaMove.Magnitude > 0.5 then
+    local wallHit = workspace:Raycast(
+      Vector3.new(tp.X, tp.Y, tp.Z),
+      deltaMove.Unit * deltaMove.Magnitude,
+      rayParams
+    )
+    if wallHit and wallHit.Instance and wallHit.Instance.CanCollide then
+      local safeLen = math.max(wallHit.Distance - 1.5, 0)
+      local slideDir = deltaMove.Unit - wallHit.Normal * (deltaMove.Unit:Dot(wallHit.Normal))
+      if slideDir.Magnitude > 0.1 then
+        slideDir = slideDir.Unit
+        local rem = math.max(deltaMove.Magnitude - wallHit.Distance, 0) * 0.65
+        local hitPt = tp + deltaMove.Unit * safeLen
+        local slideClear = steerClear(hitPt, slideDir, math.max(rem, 2))
+        rawFuture = hitPt + slideDir * math.min(rem, math.max(slideClear - 1.2, 0))
+      else
+        rawFuture = tp + deltaMove.Unit * safeLen
+      end
+    end
+  end
+
+  local moveDir = v.Magnitude > 0.2 and v.Unit or Vector3.zero
+  return Vector3.new(rawFuture.X, tp.Y, rawFuture.Z), false, moveDir
+end
+
+local function computePassStandPoint(me, targetRoot, aimPt, passDist)
+  local dist = math.max(passDist or 2.2, 0.2)
+  local refPos = aimPt or (targetRoot and targetRoot.Position) or Vector3.zero
+  local flatToMe = Vector3.new(me.X - refPos.X, 0, me.Z - refPos.Z)
+  local radialDir = nil
+  if flatToMe.Magnitude > 0.05 then
+    radialDir = flatToMe.Unit
+  elseif targetRoot then
+    local v = Vector3.new(targetRoot.AssemblyLinearVelocity.X, 0, targetRoot.AssemblyLinearVelocity.Z)
+    if v.Magnitude > 1.5 then
+      radialDir = -v.Unit
+    else
+      local lv = targetRoot.CFrame.LookVector
+      local flv = Vector3.new(lv.X, 0, lv.Z)
+      radialDir = flv.Magnitude > 0.05 and -flv.Unit or Vector3.new(1, 0, 0)
+    end
+  else
+    radialDir = Vector3.new(1, 0, 0)
+  end
+  local standPos = Vector3.new(refPos.X, targetRoot and targetRoot.Position.Y or refPos.Y, refPos.Z) + radialDir * dist
+  local lookToEnemy = Vector3.new(refPos.X - standPos.X, 0, refPos.Z - standPos.Z)
+  if lookToEnemy.Magnitude < 0.05 then lookToEnemy = -radialDir else lookToEnemy = lookToEnemy.Unit end
+  return standPos, lookToEnemy
+end
+
+local AUTO = {
+  mode = "IDLE", status = "", active = false, dir = nil, modeUntil = 0,
+  holderChar = nil, holderT0 = 0, timer = nil, timerAt = 0, tv = nil, tvAt = 0, tsrc = "est",
+  cand = {}, candAt = 0, reason = nil, say = nil, sayKey = "", lastSay = 0,
+  hChar = nil, hd = 0, hdT = 0, closing = 0, takenBy = nil, esc = nil, escAt = 0,
+  retreatUntil = 0, gave = false, holdStartT = nil, hasHeld = false, wasHold = false,
+  posH = nil, unstickUntil = 0, unstickDir = nil, nextCutbackAt = 0, clutchMode = false,
+  tookFromSetting = false, holdPassing = false, holdDelivered = false,
+  holdFleeUntil = 0, holdFleeDir = nil, safeSpotPos = nil, safeSpotUntil = 0,
+  knownEnemies = {},
+  spam = {
+    active = false, corpsePos = nil, startedAt = 0, maxDur = 2.4,
+    retreatPhase = false, retreatUntil = 0,
+  },
+}
+AUTO.vel = setmetatable({}, {__mode = "k"})
+
+local AUTO_TEXT = {
+  ESCAPE = "هروب محترف",
+  CLUTCH = "تفادي ذكي",
+  GRAB = "أخذ حسب الإعداد",
+  TRACK = "تسليم بالتوقع",
+  HOLD = "تفادي وهروب",
+  SPAM = "اوتو دعس",
+  QUEUE = "باللوبي",
+  IDLE = "نشط",
+  MANUAL = "انت تتحكم",
+}
+
+local function autoParse(s)
+  if type(s) ~= "string" then return nil end
+  s = s:gsub("<[^>]->", "")
+  local m, sc = s:match("^%s*(%d+):(%d%d)%s*$")
+  if m then return tonumber(m) * 60 + tonumber(sc) end
+  local n = s:match("^%s*(%d+%.?%d*)%s*[sS]?%s*$")
+  return n and tonumber(n) or nil
+end
+
+local TIME_WORDS = {"time", "timer", "fuse", "countdown", "bomb", "sec"}
+local function timeName(n)
+  n = tostring(n):lower()
+  for _, w in ipairs(TIME_WORDS) do
+    if n:find(w, 1, true) then return true end
+  end
+  return false
+end
+
+local function autoScanRoot(inst)
+  local best
+  pcall(function()
+    for k, v in pairs(inst:GetAttributes()) do
+      if type(v) == "number" and timeName(k) and v >= 0 and v <= 120 then best = best or v end
+    end
+    for _, d in ipairs(inst:GetDescendants()) do
+      if d:IsA("NumberValue") or d:IsA("IntValue") then
+        if timeName(d.Name) and d.Value >= 0 and d.Value <= 120 then best = best or d.Value end
+      elseif d:IsA("TextLabel") then
+        local v = autoParse(d.Text)
+        if v and v <= 120 and reallyVisible(d) then best = best or v end
+      end
+    end
+  end)
+  return best
+end
+
+local function autoGuiTimer(now)
+  if now - AUTO.candAt < 0.2 then return AUTO.timer end
+  AUTO.candAt = now
+  local best, bestScore
+  pcall(function()
+    local seen = {}
+    for _, d in ipairs(playerGui:GetDescendants()) do
+      if d:IsA("TextLabel") then
+        local v = autoParse(d.Text)
+        if v and v <= 120 and not d.Text:match("^%s*%d+%s*%-%s*%d+%s*$") then
+          local own = false
+          for _, g in ipairs(guis) do
+            if d:IsDescendantOf(g) then own = true; break end
+          end
+          if not own and reallyVisible(d) then
+            seen[d] = true
+            local c = AUTO.cand[d]
+            if not c then
+              c = {v = v, dec = 0}
+              AUTO.cand[d] = c
+            else
+              if v < c.v - 0.001 then c.dec = math.min(c.dec + 1, 8)
+              elseif v > c.v + 0.001 then c.dec = math.max(c.dec - 1, 0) end
+              c.v = v
+            end
+            local named = timeName(d.Name) or (d.Parent ~= nil and timeName(d.Parent.Name))
+            if c.dec >= 2 or named then
+              local score = c.dec + (named and 3 or 0)
+              if not bestScore or score > bestScore or (score == bestScore and v < best) then
+                best, bestScore = v, score
+              end
+            end
+          end
+        end
+      end
+    end
+    for d in pairs(AUTO.cand) do
+      if not seen[d] then AUTO.cand[d] = nil end
+    end
+  end)
+  AUTO.timer = best
+  return best
+end
+
+local function autoBombTime(holderChar, now)
+  if now - AUTO.tvAt < 0.12 and AUTO.tv then return AUTO.tv end
+  AUTO.tvAt = now
+  local v
+  if holderChar then
+    local b = findBomb(holderChar)
+    if b then v = autoScanRoot(b) end
+    v = v or autoScanRoot(holderChar)
+  end
+  v = v or autoGuiTimer(now)
+  if v then
+    AUTO.tsrc = "read"
+    AUTO.tv = v
+  else
+    AUTO.tsrc = "est"
+    AUTO.tv = math.max(CFG.AUTO_ASSUME_TIME - (now - AUTO.holderT0), 0.5)
+  end
+  return AUTO.tv
+end
+
+local function autoVel(tr, now)
+  local s = AUTO.vel[tr]
+  if not s then
+    AUTO.vel[tr] = {p = tr.Position, t = now, v = Vector3.zero}
+    return Vector3.zero
+  end
+  local dt = now - s.t
+  if dt >= 0.04 then
+    local v = (tr.Position - s.p) / dt
+    v = Vector3.new(v.X, 0, v.Z)
+    if v.Magnitude > 85 then v = Vector3.zero end
+    s.v = s.v:Lerp(v, 0.65)
+    s.p = tr.Position
+    s.t = now
+  end
+  return s.v
+end
+
+local function autoFree(me, dir, maxL)
+  local shortest = maxL
+  for _, yOff in ipairs({0, -2}) do
+    local o = Vector3.new(me.X, me.Y + yOff, me.Z)
+    local hit = workspace:Raycast(o, dir * maxL, rayParams)
+    if hit and hit.Instance.CanCollide then shortest = math.min(shortest, hit.Distance) end
+  end
+  for _, hz in ipairs(MAP_INTEL.hazardParts) do
+    local pOnRay = me + dir * math.clamp((hz.pos - me):Dot(dir), 0, maxL)
+    if (pOnRay - hz.pos).Magnitude < hz.radius then
+      shortest = math.min(shortest, math.max((hz.pos - me).Magnitude - hz.radius, 0))
+    end
+  end
+  return shortest
+end
+
+local function autoGround(p)
+  local hit = workspace:Raycast(p + Vector3.new(0, 3, 0), Vector3.new(0, -30, 0), rayParams)
+  if not hit or not hit.Instance then return false end
+  if isHazardPartName(hit.Instance.Name) then return false end
+  return true
+end
+
+local function smoothEscapeDir(me, baseDir, threats)
+  local d0 = (baseDir and baseDir.Magnitude > 0.05) and baseDir.Unit or Vector3.new(1, 0, 0)
+  local free = autoFree(me, d0, 22)
+  if free >= 7.5 then
+    local st = STEER.around(me, d0, D.flip) or d0
+    if AUTO.dir and st:Dot(AUTO.dir) > 0.1 then
+      st = AUTO.dir:Lerp(st, 0.88).Unit
+    end
+    return st
+  end
+  local openLane = findOpenLaneDir(me, d0, threats[1] and threats[1].predPos or nil)
+  return STEER.around(me, openLane or d0, D.flip) or openLane or d0
+end
+
+local function executeProDodge(char, hum, root, threat, enemies, T, now)
+  if not threat or (threat.char and isFriendlyChar(threat.char)) then return false, nil end
+  local me = root.Position
+  local tp = threat.pos
+  local pred = threat.predPos or tp
+
+  if now - ROUTE_MEM.proSnapFlipAt > 1.25 then
+    ROUTE_MEM.proSnapSide = -ROUTE_MEM.proSnapSide
+    ROUTE_MEM.proSnapFlipAt = now
+  end
+
+  local routePt, rTag = findClimbOrShortcutTarget(me, pred, pred, "clutch")
+  if routePt then
+    tryWallHopOrClutch(hum, root, routePt - me, tp, now)
+    setDrive(routePt, "auto", false, nil, nil, 0.35)
+    return true, string.format("تفادي عبر %s", tostring(rTag or "مسار"))
+  end
+
+  local awayVec = Vector3.new(me.X - pred.X, 0, me.Z - pred.Z)
+  if awayVec.Magnitude < 0.15 then
+    awayVec = Vector3.new(me.X - tp.X, 0, me.Z - tp.Z)
+  end
+  if awayVec.Magnitude > 0.1 then
+    local baseAway = awayVec.Unit
+    local sideVec = Vector3.new(-baseAway.Z, 0, baseAway.X) * ROUTE_MEM.proSnapSide
+    local dodgeDir = (baseAway * 0.82 + sideVec * 0.32).Unit
+    local stDodge = smoothEscapeDir(me, dodgeDir, enemies)
+    tryWallHopOrClutch(hum, root, stDodge, tp, now)
+    setDrive(me + stDodge * 20, "auto", shouldSmartJump(hum, root, stDodge, nil, tp), nil, nil, 0.35)
+    return true, "تفادي ومناورة هروب"
+  end
+
+  return false, nil
+end
+
+local function autoEscape(root, hum, threats, away)
+  local me = root.Position
+  local speed = math.max(hum.WalkSpeed, 10)
+  local jumpOk = MAP_INTEL.isJumpGame and isJumpAllowed(hum)
+  local bestDir, bestScore, bestFree, bestGap = nil, -1e9, 0, 0
+  for i = 0, 15 do
+    local ang = i * math.pi / 8
+    local dir = Vector3.new(math.cos(ang), 0, math.sin(ang))
+    local free = autoFree(me, dir, 26)
+    local score = math.min(free, 26) * 1.3
+    if free < 5.5 then score = score - 95 end
+    if free < 12 then score = score - (12 - free) * 3.0 end
+    if away then score = score + dir:Dot(away) * 52 end
+    if jumpOk then
+      if not autoGround(me + dir * math.min(8, free)) then score = score - 150 end
+    else
+      if not autoGround(me + dir * math.min(6, free)) then score = score - 300 end
+    end
+
+    local gapHolder = 1e9
+    local myStepPos = me + dir * math.min(speed * 0.65, math.max(free - 1.5, 0))
+    for _, th in ipairs(threats) do
+      local predPos = th.predPos or th.pos
+      local toTh = Vector3.new(predPos.X - me.X, 0, predPos.Z - me.Z)
+      local thDist = toTh.Magnitude
+      local wallBetween = false
+      if thDist > 0.5 then
+        local hit = workspace:Raycast(
+          Vector3.new(me.X, me.Y, me.Z),
+          toTh.Unit * math.min(thDist, 60),
+          rayParams
+        )
+        wallBetween = hit ~= nil and hit.Instance.CanCollide
+      end
+      local effectiveDist = wallBetween and thDist * 0.6 or thDist
+      local effectivePos = wallBetween
+        and (me + (toTh.Magnitude > 0.1 and toTh.Unit or Vector3.zero) * effectiveDist)
+        or predPos
+
+      for _, tau in ipairs({0.7, 1.6}) do
+        local run = math.min(speed * tau, math.max(free - 1.5, 0))
+        local myF = me + dir * run
+        local toMe = Vector3.new(myF.X - effectivePos.X, 0, myF.Z - effectivePos.Z)
+        local reach = math.min(th.speed * tau, toMe.Magnitude)
+        local eF = effectivePos + (toMe.Magnitude > 0.1 and toMe.Unit or Vector3.zero) * reach
+        local gap = Vector3.new(myF.X - eF.X, 0, myF.Z - eF.Z).Magnitude
+        score = score + gap * th.w * (tau > 1 and 1.5 or 1)
+        if th.holder and tau > 1 then gapHolder = math.min(gapHolder, gap) end
+      end
+
+      if th.holder and (myStepPos - th.pos).Magnitude < CFG.BOMB_AVOID_RADIUS then
+        score = score - (CFG.BOMB_AVOID_RADIUS - (myStepPos - th.pos).Magnitude) * 23
+      elseif th.transferRisk and (myStepPos - predPos).Magnitude < CFG.TRANSFER_RISK_RADIUS then
+        score = score - (CFG.TRANSFER_RISK_RADIUS - (myStepPos - predPos).Magnitude) * 14
+      elseif (myStepPos - predPos).Magnitude < CFG.GENERAL_ENEMY_BUFFER then
+        score = score - (CFG.GENERAL_ENEMY_BUFFER - (myStepPos - predPos).Magnitude) * 10.5
+      end
+    end
+
+    if AUTO.dir then score = score + dir:Dot(AUTO.dir) * 26 end
+    if score > bestScore then
+      bestScore, bestDir, bestFree = score, dir, free
+      bestGap = gapHolder < 1e8 and gapHolder or 99
+    end
+  end
+  return bestDir, bestFree, bestGap
+end
+
+local function autoSetStatus(mode, T, customText)
+  AUTO.mode = mode
+  if customText then
+    AUTO.status = customText
+    return
+  end
+  local s = AUTO_TEXT[mode] or mode
+  if T and (mode == "ESCAPE" or mode == "CLUTCH" or mode == "GRAB" or mode == "TRACK" or mode == "HOLD") then
+    s = s .. "   |   " .. string.format("%.1f", T) .. (AUTO.tsrc == "est" and "~" or "") .. "s"
+  end
+  AUTO.status = s
+end
+
+local function autoSay(key, text)
+  local now = os.clock()
+  if key == AUTO.sayKey then return end
+  if now - AUTO.lastSay < 0.5 then return end
+  AUTO.sayKey, AUTO.lastSay = key, now
+  if AUTO.say then pcall(AUTO.say, text) end
+end
+
+local function autoResetState()
+  AUTO.holderChar, AUTO.holderT0, AUTO.tv, AUTO.tvAt = nil, 0, nil, 0
+  AUTO.hChar, AUTO.hd, AUTO.hdT, AUTO.closing = nil, 0, 0, 0
+  AUTO.esc, AUTO.escAt, AUTO.retreatUntil = nil, 0, 0
+  AUTO.posH, AUTO.unstickUntil, AUTO.unstickDir = nil, 0, nil
+  AUTO.dir, AUTO.mode, AUTO.modeUntil = nil, "IDLE", 0
+  AUTO.takenBy, AUTO.reason = nil, nil
+  AUTO.holdStartT, AUTO.hasHeld, AUTO.wasHold = nil, false, false
+  AUTO.clutchMode = false
+  AUTO.tookFromSetting = false
+  AUTO.holdPassing = false
+  AUTO.holdDelivered = false
+  AUTO.holdFleeUntil = 0
+  AUTO.holdFleeDir = nil
+  AUTO.safeSpotPos = nil
+  AUTO.safeSpotUntil = 0
+  AUTO.spam.active = false
+  AUTO.spam.corpsePos = nil
+  AUTO.spam.retreatPhase = false
+  ROUTE_MEM.activeKey = nil
+  ROUTE_MEM.climbingFloorTargetY = nil
+  ROUTE_MEM.openLaneDir = nil
+  ROUTE_MEM.openLaneUntil = 0
+  QUEUE.currentTarget = nil
+  QUEUE.assignedAt = 0
+  AUTO.status = "نشط"
+  grabReset()
+  clearDrive()
+end
+
+local function updateDeadEnemyTracker(root, now)
+  if not ST.autoSpamWS then
+    AUTO.spam.active = false
+    AUTO.spam.retreatPhase = false
+    return
+  end
+
+  local me = root.Position
+  local aliveSet = {}
+  for _, p in ipairs(Players:GetPlayers()) do
+    if not isTeammate(p) then
+      local tr = validEnemyRoot(p, root)
+      if tr then
+        aliveSet[p] = true
+        AUTO.knownEnemies[p] = {
+          pos = tr.Position,
+          seenAt = now,
+        }
+      end
+    end
+  end
+
+  for p, info in pairs(AUTO.knownEnemies) do
+    if not aliveSet[p] then
+      local d = (info.pos - me).Magnitude
+      if d <= 65 and (now - info.seenAt) <= 1.2 then
+        if not AUTO.spam.active and not AUTO.spam.retreatPhase then
+          AUTO.spam.active = true
+          AUTO.spam.corpsePos = info.pos
+          AUTO.spam.startedAt = now
+          AUTO.spam.maxDur = 2.4
+          AUTO.spam.retreatPhase = false
+        end
+      end
+      AUTO.knownEnemies[p] = nil
+    end
+  end
+end
+
+local function spamWSBodyStep(_char, _hum, root, now, hold, T, enemies)
+  local sp = AUTO.spam
+  if not ST.autoSpamWS or not sp.corpsePos then
+    sp.active = false
+    sp.retreatPhase = false
+    return false
+  end
+
+  local nearestEnemyDist = math.huge
+  for _, e in ipairs(enemies) do
+    if e.d < nearestEnemyDist then nearestEnemyDist = e.d end
+  end
+
+  if hold and ((T and T <= 3.5) or nearestEnemyDist <= 11.5) then
+    sp.active = false
+    sp.retreatPhase = false
+    setDrive(nil, "auto", false, nil, nil, 0)
+    return false
+  end
+
+  local elapsed = now - sp.startedAt
+  local allowedDur = hold and math.min(sp.maxDur, 1.3) or sp.maxDur
+
+  if sp.active and elapsed < allowedDur then
+    local toCorpse = Vector3.new(sp.corpsePos.X - root.Position.X, 0, sp.corpsePos.Z - root.Position.Z)
+    if toCorpse.Magnitude > 3.2 then
+      setDrive(sp.corpsePos, "spam", false, nil, sp.corpsePos, 0)
+      autoSetStatus("SPAM", T, "أوتو دعس — يتجه للجثة...")
+      return true
+    end
+
+    local lookDir = toCorpse.Magnitude > 0.2 and toCorpse.Unit or root.CFrame.LookVector
+    lookDir = Vector3.new(lookDir.X, 0, lookDir.Z)
+    if lookDir.Magnitude < 0.05 then lookDir = Vector3.new(0, 0, -1) else lookDir = lookDir.Unit end
+
+    local cycle = math.floor(now * 20) % 2
+    local wsDir = (cycle == 0) and lookDir or -lookDir
+    setDrive(nil, "spam", false, wsDir, nil, 0)
+    autoSetStatus("SPAM", T, hold and "أوتو دعس سريع (معي قنبلة)" or "أوتو دعس W/S!")
+    return true
+  end
+
+  sp.active = false
+  setDrive(nil, "auto", false, nil, nil, 0)
+
+  if hold then
+    sp.retreatPhase = false
+    return false
+  end
+
+  if not sp.retreatPhase then
+    sp.retreatPhase = true
+    sp.retreatUntil = now + 0.85
+  end
+
+  if now < sp.retreatUntil then
+    local awayCorpse = Vector3.new(root.Position.X - sp.corpsePos.X, 0, root.Position.Z - sp.corpsePos.Z)
+    local awayDir = awayCorpse.Magnitude > 0.2 and awayCorpse.Unit or Vector3.new(1, 0, 0)
+    local stDir = STEER.around(root.Position, awayDir, D.flip)
+    setDrive(root.Position + stDir * 12, "spam", false, nil, nil, 0)
+    autoSetStatus("SPAM", T, "أوتو دعس — يبتعد شوي عن الجثة...")
+    return true
+  end
+
+  sp.retreatPhase = false
+  sp.corpsePos = nil
+  return false
+end
+
+local function pickBestPassTarget(root, mySpeed, now)
+  local bestRoot, bestScore, bestDist, bestPredPos, bestVel = nil, -1e9, math.huge, nil, Vector3.zero
+  local me = root.Position
+  for _, p in ipairs(Players:GetPlayers()) do
+    if not isTeammate(p) and not isFriendlyChar(p.Character) then
+      local tr = validEnemyRoot(p, root)
+      if tr and not hasBomb(p.Character) then
+        local v, acc, omega = trackTarget(tr, now)
+        local predPos = predictFuturePoint(me, tr, mySpeed, v, acc, omega)
+        local d = (tr.Position - me).Magnitude
+        local dPred = (predPos - me).Magnitude
+        local score = -d * 0.85 - dPred * 0.55
+        if d < 14 then score = score + 18 end
+        if score > bestScore then
+          bestScore = score
+          bestRoot = tr
+          bestDist = d
+          bestPredPos = predPos
+          bestVel = v
+        end
+      end
+    end
+  end
+  return bestRoot, bestDist, bestPredPos, bestVel
+end
+
+local function pickGrabTarget(root, maxRange)
+  local holder, hd = nil, math.huge
+  local limit = maxRange or CFG.MATCH_RANGE
+  for _, p in ipairs(Players:GetPlayers()) do
+    if not isTeammate(p) and not isFriendlyChar(p.Character) then
+      local tr = validEnemyRoot(p, root)
+      if tr and hasBomb(p.Character) then
+        local d = (tr.Position - root.Position).Magnitude
+        if d <= limit and d < hd then
+          hd = d
+          holder = tr
+        end
+      end
+    end
+  end
+  return holder
+end
+
+local function isSafeTimeToGrab(dist, spd, T, isHoldMode)
+  if isHoldMode then return true end
+  if not T then return true end
+  if T <= CFG.MIN_SAFE_GRAB_TIME then return false end
+  local travelNeed = (dist / math.max(spd, 16)) + CFG.GRAB_SAFETY_BUFFER
+  if travelNeed >= T then return false end
+  return true
+end
+
+local function grabStep(char, hum, root, now, T, maxRange, isHoldMode)
+  if anyHeld() then grabReset(); clearDrive(); return false end
+  local tr = pickGrabTarget(root, maxRange)
+  if not tr or isFriendlyChar(tr.Parent) then grabReset(); clearDrive(); return false end
+
+  local me, tp = root.Position, tr.Position
+  local dist = Vector3.new(tp.X - me.X, 0, tp.Z - me.Z).Magnitude
+  local spd = math.max(hum.WalkSpeed, 16)
+
+  if not isSafeTimeToGrab(dist, spd, T, isHoldMode) then
+    grabReset()
+    clearDrive()
+    return false
+  end
+
+  local vel, acc, omega = trackTarget(tr, now)
+  local fast = turnRate(tr, now) > CFG.FAST_TURN
+  if dist <= CFG.GRAB_RANGE + (fast and 4.0 or 2.8) then
+    tryGrab(tr.Parent, tr, char, root, fast and CFG.FAST_GRAB_CD or nil, true)
+  end
+  if dist <= 1.2 then clearDrive(); return true end
+
+  local routePt, routeTag = findClimbOrShortcutTarget(me, tp, nil, "catch")
+  if routePt then
+    tryWallHopOrClutch(hum, root, routePt - me, tp, now)
+    setDrive(routePt, "auto", false, nil, tp, 0.3)
+    autoSetStatus("GRAB", T, "تسحيب حسب الإعداد (" .. tostring(routeTag or "مسار") .. ")")
+    return true
+  end
+
+  local pt, still = predictFuturePoint(me, tr, spd, vel, acc, omega)
+  local dt = math.min(now - G.lastT, 0.1)
+  G.lastT = now
+  if fast or still or not G.smooth or G.lastTr ~= tr or dist < 8.5 then
+    G.smooth = pt
+  else
+    G.smooth = G.smooth:Lerp(pt, math.clamp(22 * dt, 0, 1))
+  end
+  G.lastTr = tr
+  if dist < 14 then
+    tryWallHopOrClutch(hum, root, G.smooth - me, tp, now)
+  end
+  setDrive(G.smooth, "auto", false, nil, tp, 0.3)
+  return true
+end
+
+-- ================= Auto Hold (تفادي وهروب إلا إذا حددت أخذ القنبلة) =================
+local function holdStep(char, hum, root, now, enemies, holder)
+  local hCfg = ST.holdCfg
+  local hold = hasBomb(char)
+  local me = root.Position
+
+  local T = hold and autoBombTime(char, now) or (holder and autoBombTime(holder.char, now) or nil)
+  local mySpeed = math.max(hum.WalkSpeed, 16)
+  local passAt = hCfg.passAt or 1.5
+  local takeAt = hCfg.takeAt or 0
+
+  if T and T > passAt + 2.2 and not hold and not AUTO.holdPassing then
+    AUTO.holdDelivered = false
+  end
+
+  if AUTO.holdDelivered then
+    if hold then
+      AUTO.holdPassing = true
+      AUTO.holdDelivered = false
+    else
+      if now < AUTO.holdFleeUntil and AUTO.holdFleeDir then
+        local stDir = STEER.around(me, AUTO.holdFleeDir, D.flip) or AUTO.holdFleeDir
+        setDrive(me + stDir * 14, "hold", false, nil, nil, 0.2)
+        autoSetStatus("HOLD", T, "سلّم القنبلة — يبتعد...")
+      else
+        setDrive(nil, "hold", false, Vector3.zero, nil, 0)
+        autoSetStatus("HOLD", T, "تم التسليم — متوقف")
+      end
+      return
+    end
+  end
+
+  if not hold then
+    AUTO.holdPassing = false
+    if not holder then
+      local anyEnemy = enemies[1]
+      if anyEnemy then
+        setDrive(anyEnemy.predPos, "hold", false, nil, anyEnemy.pos, 0.2)
+        autoSetStatus("HOLD", T, "يراقب الخصم الحي في القيم")
+      else
+        setDrive(nil, "hold", false, Vector3.zero, nil, 0)
+        autoSetStatus("HOLD", T, "ينتظر حركة الخصوم — متوقف")
+      end
+      return
+    end
+
+    local holderRoot = getCharRoot(holder.char)
+    local distToHolder = holderRoot and (holderRoot.Position - me).Magnitude or holder.d
+    local travelTime = distToHolder / math.max(mySpeed, 14)
+
+    local shouldGoTake = (type(takeAt) == "number" and takeAt > 0 and T and T <= (takeAt + math.min(travelTime * 0.75, 0.85)) and T > passAt + 0.65)
+    if shouldGoTake then
+      AUTO.tookFromSetting = true
+      grabStep(char, hum, root, now, T, CFG.MATCH_RANGE, true)
+      autoSetStatus("GRAB", T, string.format("يأخذ القنبلة على %.1fs", takeAt))
+      return
+    end
+
+    local awayDir = Vector3.new(me.X - holder.predPos.X, 0, me.Z - holder.predPos.Z)
+    if awayDir.Magnitude < 0.1 then awayDir = Vector3.new(1, 0, 0) else awayDir = awayDir.Unit end
+    local escDir = smoothEscapeDir(me, awayDir, enemies)
+    setDrive(me + escDir * 16, "hold", false, nil, nil, 0.25)
+    autoSetStatus("HOLD", T, "يتفادى ويبعد عن القنبلة")
+    return
+  end
+
+  local nearestRoot, _nearestDist, predEnemyPos = pickBestPassTarget(root, mySpeed, now)
+  if not nearestRoot or isFriendlyChar(nearestRoot.Parent) then
+    setDrive(nil, "hold", false, Vector3.zero, nil, 0)
+    autoSetStatus("HOLD", T, "يراقب الخصوم في القيم")
+    return
+  end
+
+  local aimPt = predEnemyPos or nearestRoot.Position
+  local passDist = math.max(hCfg.passDist or 2.2, 0.2)
+  local standPos, lookToEnemy = computePassStandPoint(me, nearestRoot, aimPt, passDist)
+
+  local losingRisk = (T and T <= passAt + 0.35) or AUTO.holdPassing
+  if losingRisk then
+    AUTO.holdPassing = true
+    local climbPt = findClimbOrShortcutTarget(me, aimPt, nil, "catch")
+    local flatToStand = Vector3.new(standPos.X - me.X, 0, standPos.Z - me.Z)
+    local moveGoal = climbPt or ((flatToStand.Magnitude > 0.25) and standPos or aimPt)
+    setDrive(moveGoal, "hold", false, nil, nearestRoot.Position, 0.35)
+    pcall(tryGrab, nearestRoot.Parent, nearestRoot, char, root, 0.05, true)
+    autoSetStatus("TRACK", T, "يتجه مباشرة لتسليم القنبلة!")
+
+    if (nearestRoot.Position - me).Magnitude <= CFG.GRAB_RANGE + 1.5 then
+      local awayAfterPass = Vector3.new(me.X - nearestRoot.Position.X, 0, me.Z - nearestRoot.Position.Z)
+      AUTO.holdFleeDir = awayAfterPass.Magnitude > 0.1 and awayAfterPass.Unit or -lookToEnemy
+      AUTO.holdFleeUntil = now + 1.8
+      AUTO.holdDelivered = true
+    end
+    return
+  end
+
+  local toEnemy = Vector3.new(aimPt.X - me.X, 0, aimPt.Z - me.Z)
+  local distNow = toEnemy.Magnitude
+  local holdSafeDist = math.max(hCfg.jukeDist or 8.0, 5.0)
+  local followRoute = findClimbOrShortcutTarget(me, aimPt, nil, "catch")
+
+  if followRoute then
+    setDrive(followRoute, "hold", false, nil, nearestRoot.Position, 0.2)
+  elseif distNow < holdSafeDist then
+    local awayDir = toEnemy.Magnitude > 0.05 and (-toEnemy.Unit) or Vector3.new(1, 0, 0)
+    local safeDir = smoothEscapeDir(me, awayDir, enemies)
+    setDrive(me + safeDir * 12, "hold", false, nil, nearestRoot.Position, 0.2)
+  else
+    local stepDir = toEnemy.Magnitude > 0.05 and toEnemy.Unit or Vector3.new(1, 0, 0)
+    local directDir = smoothEscapeDir(me, stepDir, enemies)
+    setDrive(me + directDir * 10, "hold", false, nil, nearestRoot.Position, 0.2)
+  end
+  autoSetStatus("HOLD", T, string.format("متابعة مباشرة للخصم (تسليم %.1fs)", passAt))
+end
+
+local function getConfiguredReturnAt()
+  local cfgA = ST.autoCfg
+  local vals = {}
+  if type(cfgA.grab.give) == "number" and cfgA.grab.give > 0 then table.insert(vals, cfgA.grab.give) end
+  if type(cfgA.runner.give) == "number" and cfgA.runner.give > 0 then table.insert(vals, cfgA.runner.give) end
+  if type(cfgA.track.give) == "number" and cfgA.track.give > 0 then table.insert(vals, cfgA.track.give) end
+  if #vals == 0 then return nil end
+  table.sort(vals)
+  return vals[#vals]
+end
+
+local function getConfiguredGrabAt()
+  local cfgA = ST.autoCfg
+  local grabAt = cfgA.grab.take
+  local runAt = cfgA.runner.take
+  local runRange = cfgA.runner.range
+  local forceAt = cfgA.track.take
+
+  local activeAt, reason, by, maxRange = nil, nil, nil, nil
+  if type(forceAt) == "number" and forceAt > 0 then
+    activeAt, reason, by = forceAt, "forced", "track"
+  end
+  if type(grabAt) == "number" and grabAt > 0 then
+    if not activeAt or grabAt > activeAt then
+      activeAt, reason, by = grabAt, "give", "grab"
+    end
+  end
+  if type(runAt) == "number" and runAt > 0 then
+    if not activeAt or runAt > activeAt then
+      activeAt, reason, by = runAt, "late", "runner"
+      if type(runRange) == "number" and runRange > 0 then
+        maxRange = runRange
+      end
+    end
+  end
+  return activeAt, reason, by, maxRange
+end
+
+local function autoStep(char, hum, root, now)
+  AUTO.active = true
+  if anyHeld() then
+    grabReset()
+    clearDrive()
+    autoSetStatus("MANUAL")
+    return
+  end
+
+  local me = root.Position
+  inspectMapWorld(me, now)
+  local hold = hasBomb(char)
+  if hold and not AUTO.wasHold then
+    AUTO.holdStartT = now
+    if AUTO.mode == "GRAB" then
+      AUTO.tookFromSetting = true
+    end
+  end
+  if not hold then
+    AUTO.tookFromSetting = false
+  end
+  AUTO.wasHold = hold
+
+  local enemies, holder = {}, nil
+  for _, p in ipairs(Players:GetPlayers()) do
+    if not isTeammate(p) and not isFriendlyChar(p.Character) then
+      local tr = validEnemyRoot(p, root)
+      if tr then
+        local d = (tr.Position - me).Magnitude
+        local v, acc, omega = trackTarget(tr, now)
+        if v.Magnitude < 1 then v = autoVel(tr, now) end
+        local spd = v.Magnitude > 6 and v.Magnitude or CFG.AUTO_ENEMY_SPEED
+        local predPos = predictFuturePoint(me, tr, math.max(hum.WalkSpeed, 16), v, acc, omega)
+        local e = {
+          pos = tr.Position,
+          predPos = predPos,
+          vel = v,
+          d = d,
+          speed = spd,
+          w = 0.65,
+          holder = false,
+          transferRisk = false,
+          char = p.Character,
+        }
+        if hasBomb(p.Character) and (not holder or d < holder.d) then
+          holder = e
+        end
+        enemies[#enemies + 1] = e
+      end
+    end
+  end
+
+  local hasNearbyAliveEnemy = (#enemies > 0)
+  local inMatch, gameType = resolveGameState()
+  if not inMatch and not ST.autoHold and not hasNearbyAliveEnemy then
+    local outStatus = outsideMatchStep(char, hum, root, now)
+    autoSetStatus("QUEUE", nil, outStatus)
+    return
+  end
+
+  updateDeadEnemyTracker(root, now)
+  local currentT = holder and autoBombTime(holder.char, now) or (hold and autoBombTime(char, now) or nil)
+  if spamWSBodyStep(char, hum, root, now, hold, currentT, enemies) then
+    return
+  end
+
+  if holder then
+    for _, e in ipairs(enemies) do
+      if e.char ~= holder.char then
+        local distToHolder = (e.pos - holder.pos).Magnitude
+        local predDistToHolder = (e.predPos - holder.pos).Magnitude
+        local toHolder = (holder.pos - e.pos)
+        local movingTowardHolder = toHolder.Magnitude > 0.2 and e.vel.Magnitude > 2 and (e.vel.Unit:Dot(toHolder.Unit) > 0.35)
+        if distToHolder < CFG.TRANSFER_RISK_RADIUS or predDistToHolder < CFG.TRANSFER_RISK_RADIUS or movingTowardHolder then
+          e.transferRisk = true
+          e.w = math.max(e.w, 1.45)
+        end
+      end
+    end
+  end
+
+  local holderChar = hold and char or (holder and holder.char) or nil
+  if holderChar ~= AUTO.holderChar then
+    AUTO.holderChar = holderChar
+    AUTO.holderT0 = now
+    AUTO.tv = nil
+  end
+
+  if ST.autoHold then
+    holdStep(char, hum, root, now, enemies, holder)
+    return
+  end
+
+  local jumpTag = MAP_INTEL.canJumpInGame and "" or " [بدون نط]"
+  local modeSuffix = ((gameType == "FFA") and " [FFA]" or " [قيم]") .. jumpTag
+
+  if hold then
+    AUTO.gave = false
+    local T = autoBombTime(char, now)
+    local mySpeed = math.max(hum.WalkSpeed, 16)
+    local nearRoot_h, nearDist_h, predTargetPos = pickBestPassTarget(root, mySpeed, now)
+    if not nearRoot_h or isFriendlyChar(nearRoot_h.Parent) then
+      setDrive(nil, "auto", false, Vector3.zero, nil, 0)
+      autoSetStatus("TRACK", T, "يراقب الخصوم في القيم" .. modeSuffix)
+      return
+    end
+
+    local aimPt = predTargetPos or nearRoot_h.Position
+    local returnAt = getConfiguredReturnAt()
+    local reachedReturnTime = (returnAt and T and T <= returnAt + 0.12)
+    local urgentBeforeExplode = (T and T <= 3.6)
+    local shouldPassNow = (not returnAt) or reachedReturnTime or urgentBeforeExplode
+
+    if shouldPassNow then
+      AUTO.holdStartT = nil
+      local apPassDist = math.max(ST.autoCfg.passDist or 2.2, 0.2)
+      local passStandPos = computePassStandPoint(me, nearRoot_h, aimPt, apPassDist)
+      if hasBomb(char) then
+        local routePt, rTag = findClimbOrShortcutTarget(me, aimPt, nil, "catch")
+        local wallAhead, wDist = hasWallInFront(me, (aimPt - me).Unit, 3.8)
+        local moveGoal = passStandPos
+        if routePt then
+          moveGoal = routePt
+        elseif wallAhead and wDist < 3.4 then
+          local openDir = findOpenLaneDir(me, (aimPt - me).Unit, nil)
+          moveGoal = me + openDir * 12
+        end
+        setDrive(moveGoal, "auto", false, nil, nearRoot_h.Position, 0.35)
+        if nearDist_h <= CFG.GRAB_RANGE + 3.5 then
+          pcall(tryGrab, nearRoot_h.Parent, nearRoot_h, char, root, 0.05, true)
+        end
+        autoSetStatus("TRACK", T, string.format("تسليم مباشر (%s)", tostring(rTag or "سريع")) .. modeSuffix)
+        autoSay("holder_give", "يتجه لتسليم القنبلة!")
+        return
+      else
+        AUTO.gave = true
+        AUTO.hasHeld = true
+        AUTO.tookFromSetting = false
+        clearDrive()
+      end
+      return
+    end
+
+    local followRoute, followTag = findClimbOrShortcutTarget(me, aimPt, nil, "catch")
+    local toTarget = Vector3.new(aimPt.X - me.X, 0, aimPt.Z - me.Z)
+    local directMove = toTarget.Magnitude > 0.1 and smoothEscapeDir(me, toTarget.Unit, enemies) or Vector3.zero
+    local destPt = followRoute or (me + directMove * 12)
+    setDrive(destPt, "auto", false, nil, nearRoot_h.Position, 0.2)
+    autoSetStatus("TRACK", T, string.format("%s حتى %.1fs", tostring(followTag or "تقدم مباشر للخصم"), returnAt or 0) .. modeSuffix)
+    return
+  end
+
+  if AUTO.mode == "TRACK" then
+    autoSay("gave", "سلّمتها")
+    AUTO.gave = true
+    AUTO.retreatUntil = now + 1.2
+    AUTO.esc = nil
+    clearDrive()
+  end
+  if AUTO.mode ~= "GRAB" then AUTO.takenBy = nil end
+
+  if holder then
+    holder.holder = true
+    holder.w = 2.2
+
+    if AUTO.hChar ~= holder.char then
+      AUTO.hChar, AUTO.hd, AUTO.hdT, AUTO.closing = holder.char, holder.d, now, 0
+    else
+      local dt = now - AUTO.hdT
+      if dt >= 0.1 then
+        AUTO.closing = AUTO.closing * 0.6 + ((AUTO.hd - holder.d) / dt) * 0.4
+        AUTO.hd, AUTO.hdT = holder.d, now
+      end
+    end
+  end
+
+  local T = holder and autoBombTime(holder.char, now) or nil
+  local mySpeed = math.max(hum.WalkSpeed, 16)
+
+  local anyEnemyApproaching = false
+  local closestAnyDist = math.huge
+  local closestAnyEnemy = nil
+  for _, e in ipairs(enemies) do
+    if e.d < closestAnyDist then
+      closestAnyDist = e.d
+      closestAnyEnemy = e
+    end
+    local toMeVec = Vector3.new(me.X - e.pos.X, 0, me.Z - e.pos.Z)
+    if toMeVec.Magnitude > 0.2 and e.vel.Magnitude > 2.5 and (e.vel.Unit:Dot(toMeVec.Unit) > 0.35) and e.d < 23 then
+      anyEnemyApproaching = true
+    end
+  end
+
+  if holder then
+    local grabAt, reason, by, maxRange = getConfiguredGrabAt()
+    local userExplicitlySetGrab = (type(grabAt) == "number" and grabAt > 0)
+    local safeToGrab = isSafeTimeToGrab(holder.d, mySpeed, T, false)
+    local inRangeOk = (not maxRange) or (holder.d <= maxRange)
+    local shouldGrab = userExplicitlySetGrab and safeToGrab and (T <= grabAt + 0.15) and inRangeOk
+
+    if not shouldGrab and AUTO.mode == "GRAB" and now < AUTO.modeUntil and userExplicitlySetGrab and safeToGrab and T <= grabAt + 0.20 and inRangeOk then
+      shouldGrab = true
+      reason = AUTO.reason or reason
+      by = AUTO.takenBy or by
+    end
+
+    if shouldGrab then
+      if AUTO.mode ~= "GRAB" then AUTO.modeUntil = now + 0.85 end
+      AUTO.reason, AUTO.takenBy = reason, by
+      local didGrabMove = grabStep(char, hum, root, now, T, maxRange, false)
+      if didGrabMove then
+        autoSetStatus("GRAB", T, string.format("أخذ على %.1fs حسب الإعداد", grabAt) .. modeSuffix)
+        autoSay("grabbing", "ياخذ القنبلة حسب الإعداد")
+        return
+      end
+    end
+  end
+
+  if AUTO.mode == "GRAB" then
+    grabReset()
+  end
+
+  local threatAnchor = holder or closestAnyEnemy
+  if not threatAnchor then
+    setDrive(nil, "auto", false, Vector3.zero, nil, 0)
+    autoSetStatus("IDLE", nil, "ينتظر خصوم القيم — متوقف" .. modeSuffix)
+    return
+  end
+
+  local predHolderDist = (threatAnchor.predPos - me).Magnitude
+  local minRiskDist = math.min(threatAnchor.d, predHolderDist, closestAnyDist)
+  local dangerScore = 0
+  if T and T <= 4.5 then dangerScore = dangerScore + (4.5 - T) * 1.5 end
+  if minRiskDist < CFG.BOMB_AVOID_RADIUS then dangerScore = dangerScore + (CFG.BOMB_AVOID_RADIUS - minRiskDist) * 1.15 end
+  if anyEnemyApproaching then dangerScore = dangerScore + 2.4 end
+  AUTO.clutchMode = dangerScore >= 3.8 or anyEnemyApproaching
+
+  local away
+  local threatForAway = (anyEnemyApproaching and closestAnyEnemy and closestAnyEnemy.d < threatAnchor.d) and closestAnyEnemy or threatAnchor
+  if anyEnemyApproaching or closestAnyDist < 23 or now < AUTO.retreatUntil then
+    local f = Vector3.new(me.X - threatForAway.predPos.X, 0, me.Z - threatForAway.predPos.Z)
+    if f.Magnitude > 0.1 then away = f.Unit end
+  end
+
+  local dir, free
+  if AUTO.esc and now - AUTO.escAt < 0.16 then
+    dir, free = AUTO.esc[1], AUTO.esc[2]
+  else
+    local g
+    dir, free, g = autoEscape(root, hum, enemies, away)
+    AUTO.esc, AUTO.escAt = {dir, free, g}, now
+  end
+
+  local escapeMoveDir = smoothEscapeDir(me, dir, enemies)
+  local boostWhenLosingRisk = (AUTO.clutchMode and minRiskDist < 16.0) and 0.35 or 0
+
+  if AUTO.clutchMode and minRiskDist < 14.5 then
+    local didDodge, dodgeTag = executeProDodge(char, hum, root, threatForAway, enemies, T, now)
+    if didDodge then
+      autoSetStatus("CLUTCH", T, tostring(dodgeTag or "تفادي محترف") .. modeSuffix)
+      return
+    end
+  end
+
+  if (threatForAway.pos.Y - me.Y) > 2.0 or threatForAway.d < 19 then
+    local routePt, tag = findClimbOrShortcutTarget(me, threatForAway.predPos, threatForAway.predPos, "high_escape")
+    if routePt then
+      tryWallHopOrClutch(hum, root, routePt - me, threatForAway.pos, now)
+      setDrive(routePt, "auto", false, nil, nil, boostWhenLosingRisk)
+      autoSetStatus(AUTO.clutchMode and "CLUTCH" or "ESCAPE", T, tostring(tag or "هروب وتفادي") .. modeSuffix)
+      return
+    end
+  end
+
+  if threatForAway.d < 15 then
+    tryWallHopOrClutch(hum, root, escapeMoveDir, threatForAway.pos, now)
+  end
+
+  if AUTO.clutchMode then
+    autoSetStatus("CLUTCH", T, "تفادي ذكي وتفريغ مسافة" .. modeSuffix)
+  else
+    autoSetStatus("ESCAPE", T, "هروب محترف ومباشر" .. modeSuffix)
+  end
+
+  local flat_aw = Vector3.new(threatForAway.predPos.X - me.X, 0, threatForAway.predPos.Z - me.Z)
+  local eDist_a = math.min(closestAnyDist, flat_aw.Magnitude)
+
+  local avoidR = CFG.BOMB_AVOID_RADIUS + 2.0
+  if eDist_a < avoidR then
+    local awayDir = flat_aw.Magnitude > 0.1 and -flat_aw.Unit or escapeMoveDir
+    if not awayDir or awayDir.Magnitude < 0.05 then awayDir = Vector3.new(1, 0, 0) end
+    awayDir = smoothEscapeDir(me, awayDir, enemies)
+    AUTO.dir = awayDir
+    setDrive(me + awayDir * 22, "auto", shouldSmartJump(hum, root, awayDir, nil, threatForAway.pos), nil, nil, boostWhenLosingRisk)
+    return
+  end
+
+  if escapeMoveDir then
+    AUTO.dir = escapeMoveDir
+    setDrive(me + escapeMoveDir * 24, "auto", shouldSmartJump(hum, root, escapeMoveDir, threatAnchor.predPos, threatAnchor.pos), nil, nil, boostWhenLosingRisk)
+  end
+end
+
+local nextFilterAt = 0
+keep(RunService.Heartbeat:Connect(function()
+  if not alive() then return end
+  local now = os.clock()
+  local char = lp.Character
+  local hum = char and char:FindFirstChildOfClass("Humanoid")
+  local root = getCharRoot(char)
+  if not hum or not root or hum.Health <= 0 or root.Anchored then
+    clearDrive()
+    return
+  end
+
+  if now >= nextFilterAt then
+    nextFilterAt = now + 1
+    pcall(refreshFilter)
+    local canJ = isJumpAllowed(hum)
+    if canJ ~= MAP_INTEL.canJumpInGame then
+      MAP_INTEL.canJumpInGame = canJ
+      applyNoJumpDefaultsIfNeeded()
+    end
+  end
+
+  if ST.auto or ST.autoHold then
+    local okA, errA = pcall(autoStep, char, hum, root, now)
+    if not okA then
+      AUTO.status = "خطأ: " .. tostring(errA)
+      clearDrive()
+    end
+  elseif AUTO.active then
+    AUTO.active = false
+    AUTO.dir = nil
+    AUTO.mode = "IDLE"
+    AUTO.clutchMode = false
+    AUTO.tookFromSetting = false
+    AUTO.holdPassing = false
+    AUTO.holdDelivered = false
+    grabReset()
+    clearDrive()
+  end
+end))
+
+-- ================= واجهة K Z الشفافة بتصميم عصري غير تقليدي =================
+do
+  local function mk(class, props, parent)
+    local o = Instance.new(class)
+    for k, v in pairs(props) do o[k] = v end
+    if parent then o.Parent = parent end
+    return o
+  end
+  local function corner(o, r) return mk("UICorner", {CornerRadius = UDim.new(0, r)}, o) end
+  local function stroke(o, col, th, tr) return mk("UIStroke", {Color = col, Thickness = th, Transparency = tr}, o) end
+  local function tw(o, t, props) TweenService:Create(o, TweenInfo.new(t), props):Play() end
+
+  local gui = mk("ScreenGui", {
+    Name = randomName(),
+    ResetOnSpawn = false,
+    IgnoreGuiInset = true,
+    ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+    DisplayOrder = 100,
+  })
+  if syn and typeof(syn.protect_gui) == "function" then pcall(syn.protect_gui, gui) end
+  gui.Parent = getGuiParent()
+  guis[#guis + 1] = gui
+
+  local function computeResponsivePanelSize()
+    local cam = workspace.CurrentCamera
+    local vp = cam and cam.ViewportSize or Vector2.new(800, 600)
+    local isMobile = UIS.TouchEnabled and vp.X < 900
+    if isMobile then
+      local w = math.clamp(math.floor(vp.X * 0.52), 310, 380)
+      local h = math.clamp(math.floor(vp.Y * 0.74), 315, 455)
+      return w, h
+    else
+      local w = math.clamp(math.floor(vp.X * 0.33), 365, 440)
+      local h = math.clamp(math.floor(vp.Y * 0.68), 420, 535)
+      return w, h
+    end
+  end
+
+  local W, H = computeResponsivePanelSize()
+
+  local barExpanded = false
+  local externalBar = mk("Frame", {
+    Name = randomName(),
+    Size = UDim2.fromOffset(78, 42),
+    Position = UDim2.new(0, 14, 0.28, 0),
+    BackgroundColor3 = C.glassBg,
+    BackgroundTransparency = 0.28,
+    BorderSizePixel = 0,
+    Active = true,
+    Draggable = true,
+    ClipsDescendants = true,
+    ZIndex = 70,
+  }, gui)
+  corner(externalBar, 14)
+  local barStroke = stroke(externalBar, C.ice, 1.4, 0.25)
+
+  local pump = mk("TextButton", {
+    Name = randomName(),
+    Size = UDim2.fromOffset(42, 34),
+    Position = UDim2.fromOffset(4, 4),
+    BackgroundColor3 = C.glassCard,
+    BackgroundTransparency = 0.18,
+    Text = "K Z",
+    TextColor3 = C.iceBright,
+    TextSize = 13,
+    Font = Enum.Font.GothamBlack,
+    AutoButtonColor = false,
+    ZIndex = 71,
+  }, externalBar)
+  corner(pump, 10)
+  stroke(pump, C.ice, 1.2, 0.25)
+
+  local toggleDrawerBtn = mk("TextButton", {
+    Name = randomName(),
+    Size = UDim2.fromOffset(24, 30),
+    Position = UDim2.fromOffset(50, 6),
+    BackgroundColor3 = C.glassCard,
+    BackgroundTransparency = 0.22,
+    Text = ">",
+    TextColor3 = C.iceBright,
+    TextSize = 14,
+    Font = Enum.Font.GothamBlack,
+    AutoButtonColor = false,
+    ZIndex = 71,
+  }, externalBar)
+  corner(toggleDrawerBtn, 8)
+  stroke(toggleDrawerBtn, C.ice, 1, 0.4)
+
+  local drawerArea = mk("Frame", {
+    Size = UDim2.fromOffset(180, 42),
+    Position = UDim2.fromOffset(78, 0),
+    BackgroundTransparency = 1,
+    Visible = false,
+    ZIndex = 71,
+  }, externalBar)
+
+  local stateButtons = {}
+  local stateDefs = {
+    {id = "LOBBY", label = "باللوبي", x = 0, w = 56},
+    {id = "FFA", label = "FFA", x = 60, w = 46},
+    {id = "MATCH", label = "بـ قيم", x = 110, w = 60},
+  }
+
+  local function renderExternalStateButtons()
+    for _, def in ipairs(stateDefs) do
+      local b = stateButtons[def.id]
+      if b then
+        local active = (ST.manualState == def.id)
+        b.BackgroundColor3 = active and C.ice or C.glassCard
+        b.BackgroundTransparency = active and 0.12 or 0.28
+        b.TextColor3 = active and C.ink or C.dim
+      end
+    end
+  end
+
+  for _, def in ipairs(stateDefs) do
+    local sb = mk("TextButton", {
+      Size = UDim2.fromOffset(def.w, 30),
+      Position = UDim2.fromOffset(def.x, 6),
+      BackgroundColor3 = C.glassCard,
+      BackgroundTransparency = 0.28,
+      Text = def.label,
+      TextColor3 = C.dim,
+      TextSize = 11,
+      Font = Enum.Font.GothamBold,
+      AutoButtonColor = false,
+      ZIndex = 71,
+    }, drawerArea)
+    corner(sb, 9)
+    stroke(sb, C.ice, 1, 0.5)
+    sb.MouseButton1Click:Connect(function()
+      ST.manualState = def.id
+      pcall(autoResetState)
+      renderExternalStateButtons()
+    end)
+    stateButtons[def.id] = sb
+  end
+  renderExternalStateButtons()
+
+  local function setDrawerState(open)
+    barExpanded = open
+    toggleDrawerBtn.Text = open and "<" or ">"
+    if open then
+      drawerArea.Visible = true
+      tw(externalBar, 0.16, {Size = UDim2.fromOffset(256, 42)})
+    else
+      local t = TweenService:Create(externalBar, TweenInfo.new(0.14), {Size = UDim2.fromOffset(78, 42)})
+      t:Play()
+      t.Completed:Once(function()
+        if not barExpanded then drawerArea.Visible = false end
+      end)
+    end
+  end
+
+  toggleDrawerBtn.MouseButton1Click:Connect(function()
+    setDrawerState(not barExpanded)
+  end)
+
+  local panel = mk("Frame", {
+    Name = randomName(),
+    Size = UDim2.fromOffset(W, H),
+    Position = UDim2.new(0.5, -W / 2, 0.5, -H / 2),
+    BackgroundColor3 = C.glassBg,
+    BackgroundTransparency = 0.22,
+    BorderSizePixel = 0,
+    Visible = false,
+    ClipsDescendants = true,
+    Active = true,
+    Draggable = true,
+  }, gui)
+  corner(panel, 18)
+  local panelStroke = stroke(panel, C.ice, 1.5, 0.25)
+
+  local headerBar = mk("Frame", {
+    Size = UDim2.new(1, 0, 0, 42),
+    BackgroundColor3 = C.glassCard,
+    BackgroundTransparency = 0.35,
+    BorderSizePixel = 0,
+    ZIndex = 3,
+  }, panel)
+
+  local title = mk("TextLabel", {
+    Size = UDim2.new(1, -80, 1, 0),
+    Position = UDim2.fromOffset(16, 0),
+    BackgroundTransparency = 1,
+    Text = "K Z  •  PRO GLASS ENGINE",
+    TextColor3 = C.iceBright,
+    TextSize = 15,
+    Font = Enum.Font.GothamBlack,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    ZIndex = 4,
+  }, headerBar)
+
+  local closeBtn = mk("TextButton", {
+    Size = UDim2.fromOffset(30, 30),
+    Position = UDim2.new(1, -38, 0.5, -15),
+    BackgroundColor3 = C.glassCard,
+    BackgroundTransparency = 0.3,
+    Text = "×",
+    TextColor3 = C.iceBright,
+    TextSize = 20,
+    Font = Enum.Font.GothamBold,
+    ZIndex = 4,
+  }, headerBar)
+  corner(closeBtn, 8)
+
+  local sideRail = mk("Frame", {
+    Position = UDim2.fromOffset(10, 50),
+    Size = UDim2.fromOffset(82, H - 60),
+    BackgroundColor3 = C.glassCard,
+    BackgroundTransparency = 0.32,
+    BorderSizePixel = 0,
+    ZIndex = 3,
+  }, panel)
+  corner(sideRail, 12)
+  stroke(sideRail, C.ice, 1, 0.65)
+
+  local tabAutoBtn = mk("TextButton", {
+    Size = UDim2.new(1, -10, 0, 44),
+    Position = UDim2.fromOffset(5, 8),
+    BackgroundColor3 = C.ice,
+    BackgroundTransparency = 0.15,
+    Text = "AUTO\nPLAY",
+    TextColor3 = C.ink,
+    TextSize = 10,
+    Font = Enum.Font.GothamBlack,
+    AutoButtonColor = false,
+    ZIndex = 4,
+  }, sideRail)
+  corner(tabAutoBtn, 9)
+
+  local tabHoldBtn = mk("TextButton", {
+    Size = UDim2.new(1, -10, 0, 44),
+    Position = UDim2.fromOffset(5, 58),
+    BackgroundColor3 = C.glassCard,
+    BackgroundTransparency = 0.35,
+    Text = "JUKE\nHOLD",
+    TextColor3 = C.dim,
+    TextSize = 10,
+    Font = Enum.Font.GothamBlack,
+    AutoButtonColor = false,
+    ZIndex = 4,
+  }, sideRail)
+  corner(tabHoldBtn, 9)
+
+  local tabCombatBtn = mk("TextButton", {
+    Size = UDim2.new(1, -10, 0, 44),
+    Position = UDim2.fromOffset(5, 108),
+    BackgroundColor3 = C.glassCard,
+    BackgroundTransparency = 0.35,
+    Text = "ASSIST\nLOCK",
+    TextColor3 = C.dim,
+    TextSize = 10,
+    Font = Enum.Font.GothamBlack,
+    AutoButtonColor = false,
+    ZIndex = 4,
+  }, sideRail)
+  corner(tabCombatBtn, 9)
+
+  local function makePage()
+    local sf = mk("ScrollingFrame", {
+      Position = UDim2.fromOffset(100, 50),
+      Size = UDim2.new(1, -110, 1, -60),
+      BackgroundTransparency = 1,
+      BorderSizePixel = 0,
+      ScrollBarThickness = 3,
+      ScrollBarImageColor3 = C.ice,
+      CanvasSize = UDim2.new(),
+      AutomaticCanvasSize = Enum.AutomaticSize.Y,
+      Visible = false,
+      ZIndex = 3,
+    }, panel)
+    mk("UIListLayout", {
+      Padding = UDim.new(0, 6),
+      SortOrder = Enum.SortOrder.LayoutOrder,
+      HorizontalAlignment = Enum.HorizontalAlignment.Right,
+    }, sf)
+    return sf
+  end
+
+  local pageAuto = makePage()
+  pageAuto.Visible = true
+  local pageHold = makePage()
+  local pageCombat = makePage()
+
+  local function switchPage(name)
+    pageAuto.Visible = (name == "AUTO")
+    pageHold.Visible = (name == "HOLD")
+    pageCombat.Visible = (name == "COMBAT")
+
+    local tabs = {
+      {btn = tabAutoBtn, active = (name == "AUTO")},
+      {btn = tabHoldBtn, active = (name == "HOLD")},
+      {btn = tabCombatBtn, active = (name == "COMBAT")},
+    }
+    for _, item in ipairs(tabs) do
+      item.btn.BackgroundColor3 = item.active and C.ice or C.glassCard
+      item.btn.BackgroundTransparency = item.active and 0.15 or 0.35
+      item.btn.TextColor3 = item.active and C.ink or C.dim
+    end
+  end
+
+  tabAutoBtn.MouseButton1Click:Connect(function() switchPage("AUTO") end)
+  tabHoldBtn.MouseButton1Click:Connect(function() switchPage("HOLD") end)
+  tabCombatBtn.MouseButton1Click:Connect(function() switchPage("COMBAT") end)
+
+  local function updatePanelBounds()
+    local nw, nh = computeResponsivePanelSize()
+    panel.Size = UDim2.fromOffset(nw, nh)
+    panel.Position = UDim2.new(0.5, -nw / 2, 0.5, -nh / 2)
+    sideRail.Size = UDim2.fromOffset(82, nh - 60)
+  end
+  if workspace.CurrentCamera then
+    keep(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updatePanelBounds))
+  end
+
+  task.spawn(function()
+    while alive() and gui.Parent do
+      local t = os.clock()
+      barStroke.Transparency = 0.2 + 0.15 * math.sin(t * 2.2)
+      if panel.Visible then
+        panelStroke.Transparency = 0.22 + 0.15 * math.sin(t * 2.5)
+      end
+      task.wait(0.05)
+    end
+  end)
+
+  local autoBtn = mk("TextButton", {
+    Size = UDim2.new(1, -6, 0, 72),
+    BackgroundColor3 = C.glassCard,
+    BackgroundTransparency = 0.22,
+    Text = "",
+    AutoButtonColor = false,
+    LayoutOrder = 1,
+  }, pageAuto)
+  corner(autoBtn, 12)
+  local autoStroke = stroke(autoBtn, C.ice, 1.4, 0.3)
+
+  local autoTitle = mk("TextLabel", {
+    Size = UDim2.new(1, -86, 0, 22),
+    Position = UDim2.fromOffset(14, 9),
+    BackgroundTransparency = 1,
+    Text = "K Z  AUTO PLAY  PRO",
+    TextColor3 = C.iceBright,
+    TextSize = 15,
+    Font = Enum.Font.GothamBlack,
+    TextXAlignment = Enum.TextXAlignment.Left,
+  }, autoBtn)
+  local autoSub = mk("TextLabel", {
+    Size = UDim2.new(1, -86, 0, 30),
+    Position = UDim2.fromOffset(14, 34),
+    BackgroundTransparency = 1,
+    Text = "",
+    TextColor3 = C.dim,
+    TextSize = 10,
+    Font = Enum.Font.Gotham,
+    TextWrapped = true,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    TextYAlignment = Enum.TextYAlignment.Top,
+  }, autoBtn)
+  local autoPill = mk("TextLabel", {
+    Size = UDim2.fromOffset(52, 26),
+    Position = UDim2.new(1, -64, 0.5, -13),
+    BackgroundColor3 = C.off,
+    Text = "OFF",
+    TextColor3 = C.dim,
+    TextSize = 11,
+    Font = Enum.Font.GothamBlack,
+  }, autoBtn)
+  corner(autoPill, 10)
+
+  local AUTO_DESC = "هروب وتفادي محترف • لا يأخذ إلا حسب إعدادك"
+  local function renderAuto()
+    local on = ST.auto
+    autoBtn.BackgroundColor3 = on and C.ice or C.glassCard
+    autoBtn.BackgroundTransparency = on and 0.14 or 0.24
+    autoTitle.TextColor3 = on and C.ink or C.iceBright
+    autoSub.TextColor3 = on and C.ink or C.dim
+    autoPill.Text = on and "ON" or "OFF"
+    autoPill.TextColor3 = on and C.iceBright or C.dim
+    tw(autoPill, 0.15, {BackgroundColor3 = on and C.ink or C.off})
+    tw(autoStroke, 0.15, {Transparency = on and 0.1 or 0.35})
+    autoSub.Text = on and (AUTO.status ~= "" and AUTO.status or "نشط") or AUTO_DESC
+  end
+
+  autoBtn.MouseButton1Click:Connect(function()
+    ST.auto = not ST.auto
+    pcall(autoResetState)
+    if not ST.auto and not ST.autoHold then pcall(clearDrive) end
+    renderAuto()
+  end)
+
+  task.spawn(function()
+    while alive() and gui.Parent do
+      if panel.Visible and ST.auto then
+        local s = AUTO.status ~= "" and AUTO.status or "نشط"
+        if autoSub.Text ~= s then autoSub.Text = s end
+      end
+      task.wait(0.15)
+    end
+  end)
+  renderAuto()
+
+  local stepperRefs = {}
+
+  local function stepper(parent, order, w, label, get, set, lo, hi, allowNil, unit, zeroText, markOverride)
+    local row = mk("Frame", {Size = UDim2.new(1, w, 0, 28), BackgroundTransparency = 1, LayoutOrder = order}, parent)
+    mk("TextLabel", {
+      Size = UDim2.new(1, -122, 1, 0),
+      Position = UDim2.fromOffset(6, 0),
+      BackgroundTransparency = 1,
+      Text = label,
+      TextColor3 = C.text,
+      TextSize = 11,
+      Font = Enum.Font.GothamMedium,
+      TextXAlignment = Enum.TextXAlignment.Left,
+      TextTruncate = Enum.TextTruncate.AtEnd,
+    }, row)
+    local function btn(txt, x)
+      local b = mk("TextButton", {
+        Size = UDim2.fromOffset(24, 22),
+        Position = UDim2.new(1, x, 0.5, -11),
+        BackgroundColor3 = C.off,
+        Text = txt,
+        TextColor3 = C.iceBright,
+        TextSize = 15,
+        Font = Enum.Font.GothamBold,
+        AutoButtonColor = false,
+      }, row)
+      corner(b, 6)
+      return b
+    end
+    local minus = btn("-", -110)
+    local val = mk("TextLabel", {
+      Size = UDim2.fromOffset(46, 22),
+      Position = UDim2.new(1, -82, 0.5, -11),
+      BackgroundColor3 = C.glassBg,
+      BackgroundTransparency = 0.25,
+      Text = "",
+      TextSize = 11,
+      Font = Enum.Font.GothamBold,
+    }, row)
+    corner(val, 6)
+    stroke(val, C.ice, 1, 0.65)
+    local plus = btn("+", -32)
+    local function render()
+      local v = get()
+      if v == nil then val.Text = "AUTO"; val.TextColor3 = C.dim
+      elseif v == 0 and zeroText then val.Text = zeroText; val.TextColor3 = C.iceBright
+      else val.Text = tostring(v) .. (unit or "s"); val.TextColor3 = C.iceBright end
+    end
+    plus.MouseButton1Click:Connect(function()
+      if markOverride then ST.userOverrodeGrabCfg = true end
+      local v = get()
+      if v == nil then set(lo) elseif v < hi then set(v + 1) end
+      render()
+    end)
+    minus.MouseButton1Click:Connect(function()
+      if markOverride then ST.userOverrodeGrabCfg = true end
+      local v = get()
+      if v == nil then return end
+      if v <= lo then if allowNil then set(nil) end else set(v - 1) end
+      render()
+    end)
+    render()
+    stepperRefs[#stepperRefs + 1] = render
+    return row
+  end
+
+  task.spawn(function()
+    while alive() and gui.Parent do
+      if panel.Visible then
+        for _, fn in ipairs(stepperRefs) do
+          pcall(fn)
+        end
+      end
+      task.wait(0.25)
+    end
+  end)
+
+  local function toggleRow(parent, order, label, get, set, onText, offText)
+    local row = mk("TextButton", {
+      Size = UDim2.new(1, 0, 0, 30),
+      BackgroundColor3 = C.glassBg,
+      BackgroundTransparency = 0.25,
+      Text = "",
+      AutoButtonColor = false,
+      LayoutOrder = order,
+    }, parent)
+    corner(row, 8)
+    local st = stroke(row, C.ice, 1, 0.6)
+    mk("TextLabel", {
+      Size = UDim2.new(1, -72, 1, 0),
+      Position = UDim2.fromOffset(8, 0),
+      BackgroundTransparency = 1,
+      Text = label,
+      TextColor3 = C.text,
+      TextSize = 11,
+      Font = Enum.Font.GothamBold,
+      TextXAlignment = Enum.TextXAlignment.Left,
+    }, row)
+    local pill = mk("TextLabel", {
+      Size = UDim2.fromOffset(52, 18),
+      Position = UDim2.new(1, -60, 0.5, -9),
+      BackgroundColor3 = C.off,
+      Text = "",
+      TextSize = 10,
+      Font = Enum.Font.GothamBlack,
+    }, row)
+    corner(pill, 8)
+    local function render()
+      local v = get()
+      if type(v) == "boolean" then
+        pill.Text = v and (onText or "ON") or (offText or "OFF")
+        pill.TextColor3 = v and C.ink or C.dim
+        tw(pill, 0.14, {BackgroundColor3 = v and C.ice or C.off})
+        tw(st, 0.14, {Transparency = v and 0.25 or 0.75})
+      else
+        local isPos = (v == 1)
+        pill.Text = isPos and (onText or "عكس") or (offText or "مع")
+        pill.TextColor3 = C.ink
+        tw(pill, 0.14, {BackgroundColor3 = C.ice})
+        tw(st, 0.14, {Transparency = 0.25})
+      end
+    end
+    row.MouseButton1Click:Connect(function()
+      local v = get()
+      if type(v) == "boolean" then
+        set(not v)
+      else
+        set((v == 1) and -1 or 1)
+      end
+      render()
+    end)
+    render()
+    return row
+  end
+
+  local function studSlider(parent, order, label, get, set, minV, maxV, suffixUnit)
+    local row = mk("Frame", {
+      Size = UDim2.new(1, 0, 0, 40),
+      BackgroundColor3 = C.glassBg,
+      BackgroundTransparency = 0.25,
+      BorderSizePixel = 0,
+      LayoutOrder = order,
+    }, parent)
+    corner(row, 8)
+    stroke(row, C.ice, 1, 0.65)
+
+    mk("TextLabel", {
+      Size = UDim2.new(1, -86, 0, 16),
+      Position = UDim2.fromOffset(8, 2),
+      BackgroundTransparency = 1,
+      Text = label,
+      TextColor3 = C.text,
+      TextSize = 11,
+      Font = Enum.Font.GothamMedium,
+      TextXAlignment = Enum.TextXAlignment.Left,
+    }, row)
+
+    local numVal = mk("TextLabel", {
+      Size = UDim2.fromOffset(74, 16),
+      Position = UDim2.new(1, -80, 0, 2),
+      BackgroundTransparency = 1,
+      Text = "",
+      TextColor3 = C.iceBright,
+      TextSize = 11,
+      Font = Enum.Font.GothamBold,
+      TextXAlignment = Enum.TextXAlignment.Right,
+    }, row)
+
+    local track = mk("Frame", {
+      Size = UDim2.new(1, -18, 0, 8),
+      Position = UDim2.fromOffset(9, 24),
+      BackgroundColor3 = C.off,
+      BorderSizePixel = 0,
+      Active = true,
+    }, row)
+    corner(track, 4)
+
+    local fill = mk("Frame", {
+      Size = UDim2.new(0.1, 0, 1, 0),
+      BackgroundColor3 = C.ice,
+      BorderSizePixel = 0,
+    }, track)
+    corner(fill, 4)
+
+    local knob = mk("Frame", {
+      Size = UDim2.fromOffset(14, 14),
+      AnchorPoint = Vector2.new(0.5, 0.5),
+      Position = UDim2.new(0.1, 0, 0.5, 0),
+      BackgroundColor3 = C.iceBright,
+      BorderSizePixel = 0,
+      ZIndex = 3,
+    }, track)
+    corner(knob, 7)
+
+    local dragging = false
+    local function syncVisual()
+      local v = math.clamp(get() or minV, minV, maxV)
+      local alpha = (v - minV) / math.max(maxV - minV, 0.001)
+      fill.Size = UDim2.new(alpha, 0, 1, 0)
+      knob.Position = UDim2.new(alpha, 0, 0.5, 0)
+      numVal.Text = string.format("%.2f%s", v, suffixUnit or " st")
+    end
+
+    local function applyX(px)
+      local absP = track.AbsolutePosition.X
+      local absS = math.max(track.AbsoluteSize.X, 1)
+      local alpha = math.clamp((px - absP) / absS, 0, 1)
+      local raw = minV + alpha * (maxV - minV)
+      local snapped = math.floor(raw * 100 + 0.5) / 100
+      set(snapped)
+      syncVisual()
+    end
+
+    track.InputBegan:Connect(function(inp)
+      if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        applyX(inp.Position.X)
+      end
+    end)
+    keep(UIS.InputChanged:Connect(function(inp)
+      if dragging and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
+        applyX(inp.Position.X)
+      end
+    end))
+    keep(UIS.InputEnded:Connect(function(inp)
+      if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+      end
+    end))
+
+    syncVisual()
+    return row
+  end
+
+  local spamRow = mk("TextButton", {
+    Size = UDim2.new(1, -6, 0, 44),
+    BackgroundColor3 = C.glassCard,
+    BackgroundTransparency = 0.24,
+    Text = "",
+    AutoButtonColor = false,
+    LayoutOrder = 2,
+  }, pageAuto)
+  corner(spamRow, 10)
+  local spStroke = stroke(spamRow, C.ice, 1, 0.55)
+  mk("TextLabel", {
+    Size = UDim2.new(1, -64, 0, 16),
+    Position = UDim2.fromOffset(10, 6),
+    BackgroundTransparency = 1,
+    Text = "اوتو دعس (W / S)",
+    TextColor3 = C.iceBright,
+    TextSize = 12,
+    Font = Enum.Font.GothamBold,
+    TextXAlignment = Enum.TextXAlignment.Left,
+  }, spamRow)
+  mk("TextLabel", {
+    Size = UDim2.new(1, -64, 0, 14),
+    Position = UDim2.fromOffset(10, 24),
+    BackgroundTransparency = 1,
+    Text = "يدعس بذكاء عند موت الخصم حسب الوضع",
+    TextColor3 = C.dim,
+    TextSize = 9,
+    Font = Enum.Font.Gotham,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    TextTruncate = Enum.TextTruncate.AtEnd,
+  }, spamRow)
+  local spPill = mk("TextLabel", {
+    Size = UDim2.fromOffset(44, 22),
+    Position = UDim2.new(1, -54, 0.5, -11),
+    BackgroundColor3 = C.off,
+    Text = "ON",
+    TextColor3 = C.iceBright,
+    TextSize = 11,
+    Font = Enum.Font.GothamBlack,
+  }, spamRow)
+  corner(spPill, 8)
+
+  local function renderSpamWS()
+    local on = ST.autoSpamWS
+    spPill.Text = on and "ON" or "OFF"
+    spPill.TextColor3 = on and C.ink or C.dim
+    tw(spPill, 0.14, {BackgroundColor3 = on and C.ice or C.off})
+    tw(spStroke, 0.14, {Transparency = on and 0.2 or 0.75})
+  end
+
+  spamRow.MouseButton1Click:Connect(function()
+    ST.autoSpamWS = not ST.autoSpamWS
+    if not ST.autoSpamWS then
+      AUTO.spam.active = false
+      AUTO.spam.retreatPhase = false
+      setDrive(nil, "auto", false, nil, nil, 0)
+    end
+    renderSpamWS()
+  end)
+  renderSpamWS()
+
+  local function group(order, titleText, key, takeLabel, giveLabel)
+    local card = mk("Frame", {
+      Size = UDim2.new(1, -6, 0, 0),
+      AutomaticSize = Enum.AutomaticSize.Y,
+      BackgroundColor3 = C.glassCard,
+      BackgroundTransparency = 0.25,
+      BorderSizePixel = 0,
+      LayoutOrder = order,
+    }, pageAuto)
+    corner(card, 10)
+    stroke(card, C.ice, 1, 0.65)
+    mk("UIListLayout", {Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder}, card)
+    mk("UIPadding", {PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4)}, card)
+    mk("TextLabel", {
+      Size = UDim2.new(1, 0, 0, 18),
+      BackgroundTransparency = 1,
+      Text = titleText,
+      TextColor3 = C.iceBright,
+      TextSize = 12,
+      Font = Enum.Font.GothamBold,
+      TextXAlignment = Enum.TextXAlignment.Left,
+      LayoutOrder = 0,
+    }, card)
+    local g = ST.autoCfg[key]
+    stepper(card, 1, 0, takeLabel, function() return g.take end, function(v) g.take = v end, 1, 9, true, "s", nil, true)
+    stepper(card, 2, 0, giveLabel, function() return g.give end, function(v) g.give = v end, 1, 9, true, "s", nil, true)
+    return card
+  end
+
+  group(3, "Auto Grab", "grab", "ياخذ على ثانية", "يرجعها على ثانية")
+  local rcard = group(4, "Runner", "runner", "ياخذ لما العدّاد يوصل", "يرجعها على ثانية")
+  stepper(rcard, 3, 0, "مسافة الأخذ (ستوديو)", function() return ST.autoCfg.runner.range end,
+    function(v) ST.autoCfg.runner.range = v end, 0, 40, true, " st", "OFF", false)
+  group(5, "Auto Track", "track", "ياخذ (اجباري) على ثانية", "يعطي على ثانية")
+  studSlider(pageAuto, 6, "بعدك عن الخصم في التسليم",
+    function() return ST.autoCfg.passDist end,
+    function(v) ST.autoCfg.passDist = v end, 0.4, 15.0)
+
+  local holdRow = mk("TextButton", {
+    Size = UDim2.new(1, -6, 0, 56),
+    BackgroundColor3 = C.glassCard,
+    BackgroundTransparency = 0.22,
+    Text = "",
+    AutoButtonColor = false,
+    LayoutOrder = 1,
+  }, pageHold)
+  corner(holdRow, 12)
+  local hStroke = stroke(holdRow, C.ice, 1.3, 0.45)
+
+  mk("TextLabel", {
+    Size = UDim2.new(1, -70, 0, 18),
+    Position = UDim2.fromOffset(12, 8),
+    BackgroundTransparency = 1,
+    Text = "K Z  HOLD PRO",
+    TextColor3 = C.iceBright,
+    TextSize = 14,
+    Font = Enum.Font.GothamBlack,
+    TextXAlignment = Enum.TextXAlignment.Left,
+  }, holdRow)
+  mk("TextLabel", {
+    Size = UDim2.new(1, -70, 0, 14),
+    Position = UDim2.fromOffset(12, 30),
+    BackgroundTransparency = 1,
+    Text = "حركة مباشرة بدون طواف • تسليم حاسم في الوقت",
+    TextColor3 = C.dim,
+    TextSize = 10,
+    Font = Enum.Font.Gotham,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    TextTruncate = Enum.TextTruncate.AtEnd,
+  }, holdRow)
+  local hPill = mk("TextLabel", {
+    Size = UDim2.fromOffset(46, 22),
+    Position = UDim2.new(1, -56, 0.5, -11),
+    BackgroundColor3 = C.off,
+    Text = "OFF",
+    TextColor3 = C.dim,
+    TextSize = 11,
+    Font = Enum.Font.GothamBlack,
+  }, holdRow)
+  corner(hPill, 8)
+
+  local function renderHold()
+    local on = ST.autoHold
+    hPill.Text = on and "ON" or "OFF"
+    hPill.TextColor3 = on and C.ink or C.dim
+    tw(hPill, 0.16, {BackgroundColor3 = on and C.ice or C.off})
+    tw(hStroke, 0.16, {Transparency = on and 0.15 or 0.6})
+  end
+
+  holdRow.MouseButton1Click:Connect(function()
+    ST.autoHold = not ST.autoHold
+    pcall(autoResetState)
+    if not ST.auto and not ST.autoHold then pcall(clearDrive) end
+    renderHold()
+  end)
+  renderHold()
+
+  local holdCard = mk("Frame", {
+    Size = UDim2.new(1, -6, 0, 0),
+    AutomaticSize = Enum.AutomaticSize.Y,
+    BackgroundColor3 = C.glassCard,
+    BackgroundTransparency = 0.25,
+    BorderSizePixel = 0,
+    LayoutOrder = 2,
+  }, pageHold)
+  corner(holdCard, 10)
+  stroke(holdCard, C.ice, 1, 0.65)
+  mk("UIListLayout", {Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder}, holdCard)
+  mk("UIPadding", {PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4)}, holdCard)
+
+  stepper(holdCard, 1, 0, "ياخذ القنبلة على ثانية",
+    function() return ST.holdCfg.takeAt end,
+    function(v) ST.holdCfg.takeAt = v or 0 end, 0, 9, false, "s", "OFF")
+  studSlider(holdCard, 2, "مسافة الأمان من الخصم",
+    function() return ST.holdCfg.jukeDist end,
+    function(v) ST.holdCfg.jukeDist = v end, 2.0, 22.0)
+  toggleRow(holdCard, 3, "اتجاه الحركة البديل",
+    function() return ST.holdCfg.jukeDir end,
+    function(v) ST.holdCfg.jukeDir = v end, "عكس", "مع")
+  stepper(holdCard, 4, 0, "يسلم القنبلة على ثانية",
+    function() return ST.holdCfg.passAt end,
+    function(v) ST.holdCfg.passAt = v or 1 end, 1, 9, false)
+  studSlider(holdCard, 5, "مسافة التسليم من الخصم",
+    function() return ST.holdCfg.passDist end,
+    function(v) ST.holdCfg.passDist = v end, 0.4, 15.0)
+  toggleRow(holdCard, 6, "Flick (وقت التسليم)",
+    function() return ST.holdCfg.flick end,
+    function(v) ST.holdCfg.flick = v end)
+
+  local combatCard = mk("Frame", {
+    Size = UDim2.new(1, -6, 0, 0),
+    AutomaticSize = Enum.AutomaticSize.Y,
+    BackgroundColor3 = C.glassCard,
+    BackgroundTransparency = 0.25,
+    BorderSizePixel = 0,
+    LayoutOrder = 1,
+  }, pageCombat)
+  corner(combatCard, 12)
+  stroke(combatCard, C.ice, 1.2, 0.45)
+  mk("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder}, combatCard)
+  mk("UIPadding", {PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8)}, combatCard)
+
+  mk("TextLabel", {
+    Size = UDim2.new(1, 0, 0, 20),
+    BackgroundTransparency = 1,
+    Text = "K Z  ASSIST LOCK",
+    TextColor3 = C.iceBright,
+    TextSize = 13,
+    Font = Enum.Font.GothamBlack,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    LayoutOrder = 0,
+  }, combatCard)
+
+  mk("TextLabel", {
+    Size = UDim2.new(1, 0, 0, 34),
+    BackgroundTransparency = 1,
+    Text = "لمسة طبيعية تندمج مع حركة يدك فقط قرب الخصم • بدون علامات وبدون قفل مكشوف",
+    TextColor3 = C.dim,
+    TextSize = 10,
+    Font = Enum.Font.Gotham,
+    TextWrapped = true,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    LayoutOrder = 1,
+  }, combatCard)
+
+  toggleRow(combatCard, 2, "تفعيل Assist Lock",
+    function() return ST.combatCfg.assistLock end,
+    function(v) ST.combatCfg.assistLock = v end, "ON", "OFF")
+
+  studSlider(combatCard, 3, "زاوية القرب من الخصم (FOV)",
+    function() return ST.combatCfg.fovAngle end,
+    function(v) ST.combatCfg.fovAngle = v end, 10, 50, "°")
+
+  studSlider(combatCard, 4, "خفة المساعدة الطبيعية",
+    function() return ST.combatCfg.smoothness end,
+    function(v) ST.combatCfg.smoothness = v end, 0.015, 0.08, "")
+
+  local banner = mk("Frame", {
+    Size = UDim2.fromOffset(300, 34),
+    AnchorPoint = Vector2.new(0.5, 0),
+    Position = UDim2.new(0.5, 0, 0, 84),
+    BackgroundColor3 = C.glassBg,
+    BackgroundTransparency = 1,
+    BorderSizePixel = 0,
+    Visible = false,
+    ZIndex = 60,
+  }, gui)
+  corner(banner, 10)
+  local bannerStroke = stroke(banner, C.ice, 1.2, 1)
+  local bannerText = mk("TextLabel", {
+    Size = UDim2.fromScale(1, 1),
+    BackgroundTransparency = 1,
+    Text = "",
+    TextColor3 = C.iceBright,
+    TextTransparency = 1,
+    TextSize = 14,
+    Font = Enum.Font.GothamBold,
+    ZIndex = 61,
+  }, banner)
+  local bannerTok = 0
+  AUTO.say = function(txt)
+    bannerTok = bannerTok + 1
+    local tok = bannerTok
+    bannerText.Text = txt
+    banner.Visible = true
+    tw(banner, 0.12, {BackgroundTransparency = 0.22})
+    tw(bannerStroke, 0.12, {Transparency = 0.25})
+    tw(bannerText, 0.12, {TextTransparency = 0})
+    task.delay(2.4, function()
+      if tok ~= bannerTok then return end
+      tw(banner, 0.25, {BackgroundTransparency = 1})
+      tw(bannerStroke, 0.25, {Transparency = 1})
+      tw(bannerText, 0.25, {TextTransparency = 1})
+      task.delay(0.3, function() if tok == bannerTok then banner.Visible = false end end)
+    end)
+  end
+
+  local pillLbl = mk("TextLabel", {
+    AutomaticSize = Enum.AutomaticSize.X,
+    Size = UDim2.fromOffset(0, 24),
+    AnchorPoint = Vector2.new(0.5, 0),
+    Position = UDim2.new(0.5, 0, 0, 52),
+    BackgroundColor3 = C.glassBg,
+    BackgroundTransparency = 0.25,
+    Text = "",
+    TextColor3 = C.iceBright,
+    TextSize = 12,
+    Font = Enum.Font.GothamBold,
+    Visible = false,
+    ZIndex = 59,
+  }, gui)
+  corner(pillLbl, 10)
+  stroke(pillLbl, C.ice, 1, 0.4)
+  mk("UIPadding", {PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14)}, pillLbl)
+
+  task.spawn(function()
+    while alive() and gui.Parent do
+      local txt
+      if ST.auto or ST.autoHold then
+        txt = (ST.autoHold and "K Z HOLD PRO  •  " or "K Z AUTO PRO  •  ") .. (AUTO.status ~= "" and AUTO.status or "نشط")
+      end
+      if txt then
+        if pillLbl.Text ~= txt then pillLbl.Text = txt end
+        pillLbl.Visible = true
+      else
+        pillLbl.Visible = false
+      end
+      task.wait(0.15)
+    end
+  end)
+
+  local scale = mk("UIScale", {Scale = 1}, panel)
+  local panelOpen = false
+  local function openPanel()
+    updatePanelBounds()
+    panelOpen = true
+    scale.Scale = 0.92
+    panel.Visible = true
+    TweenService:Create(scale, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
+  end
+  local function closePanel()
+    panelOpen = false
+    local t = TweenService:Create(scale, TweenInfo.new(0.12), {Scale = 0.92})
+    t:Play()
+    t.Completed:Once(function() if not panelOpen then panel.Visible = false end end)
+  end
+  pump.MouseButton1Click:Connect(function() if panelOpen then closePanel() else openPanel() end end)
+  closeBtn.MouseButton1Click:Connect(closePanel)
+
+  local function inFrame(pos, fr)
+    if not (fr and fr.Parent and fr.Visible) then return false end
+    local inset = GuiService:GetGuiInset()
+    local p, s = fr.AbsolutePosition, fr.AbsoluteSize
+    for _, q in ipairs({pos, pos + inset}) do
+      if q.X >= p.X and q.X <= p.X + s.X and q.Y >= p.Y and q.Y <= p.Y + s.Y then return true end
+    end
+    return false
+  end
+  local function findGear()
+    for _, d in ipairs(playerGui:GetDescendants()) do
+      if d:IsA("GuiButton") and d.Visible and d.AbsoluteSize.X > 0 and not d:IsDescendantOf(gui) then
+        local n = d.Name:lower()
+        if n:find("setting") or n:find("gear") then return d end
+      end
+    end
+  end
+  local function inGearArea(pos)
+    local gear = findGear()
+    if gear then return inFrame(pos, gear) end
+    local v = workspace.CurrentCamera.ViewportSize
+    local g = GEAR_FALLBACK
+    return pos.X >= v.X * g.x0 and pos.X <= v.X * g.x1 and pos.Y >= v.Y * g.y0 and pos.Y <= v.Y * g.y1
+  end
+  uiBlock = function(pos) return inFrame(pos, panel) or inFrame(pos, externalBar) or inGearArea(pos) end
+
+  local lastTap = 0
+  keep(UIS.InputBegan:Connect(function(input)
+    if input.UserInputType ~= Enum.UserInputType.Touch and input.UserInputType ~= Enum.UserInputType.MouseButton1 then return end
+    local pos = Vector2.new(input.Position.X, input.Position.Y)
+    if not inGearArea(pos) then return end
+    local now = os.clock()
+    if now - lastTap <= CFG.DOUBLE_TAP then
+      lastTap = 0
+      if panelOpen then closePanel() else openPanel() end
+    else
+      lastTap = now
+    end
+  end))
+end
