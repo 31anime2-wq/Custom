@@ -11,25 +11,24 @@ local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 local ParentGui = (gethui and gethui()) or (pcall(function() return game:GetService("CoreGui") end) and game:GetService("CoreGui")) or PlayerGui
 
 local KZLibrary = {
-	Name = "KZ Library",
-	Version = "3.0.0",
+	Version = "3.2.0",
 	Themes = {
-		KZObsidian = {
+		Obsidian = {
 			Bg = Color3.fromRGB(10, 11, 18),
-			BgTint = Color3.fromRGB(22, 16, 40),
+			BgTint = Color3.fromRGB(26, 17, 48),
 			Sidebar = Color3.fromRGB(14, 15, 25),
 			Card = Color3.fromRGB(20, 22, 36),
-			Stroke = Color3.fromRGB(58, 52, 92),
+			Stroke = Color3.fromRGB(62, 54, 102),
 			Accent = Color3.fromRGB(139, 92, 246),
 			AccentSoft = Color3.fromRGB(48, 30, 88),
 			Live = Color3.fromRGB(34, 197, 94),
 			Text = Color3.fromRGB(246, 247, 255),
 			Muted = Color3.fromRGB(152, 158, 186),
-			Glass = 0.14,
+			Glass = 0.13,
 		},
 		CyberCyan = {
 			Bg = Color3.fromRGB(8, 14, 22),
-			BgTint = Color3.fromRGB(10, 34, 48),
+			BgTint = Color3.fromRGB(10, 38, 54),
 			Sidebar = Color3.fromRGB(11, 19, 30),
 			Card = Color3.fromRGB(16, 27, 41),
 			Stroke = Color3.fromRGB(34, 76, 102),
@@ -38,11 +37,11 @@ local KZLibrary = {
 			Live = Color3.fromRGB(16, 185, 129),
 			Text = Color3.fromRGB(238, 250, 255),
 			Muted = Color3.fromRGB(136, 168, 190),
-			Glass = 0.16,
+			Glass = 0.15,
 		},
 		CrimsonVoid = {
 			Bg = Color3.fromRGB(16, 9, 14),
-			BgTint = Color3.fromRGB(44, 14, 26),
+			BgTint = Color3.fromRGB(50, 15, 29),
 			Sidebar = Color3.fromRGB(21, 12, 18),
 			Card = Color3.fromRGB(30, 17, 25),
 			Stroke = Color3.fromRGB(92, 38, 58),
@@ -51,116 +50,24 @@ local KZLibrary = {
 			Live = Color3.fromRGB(34, 197, 94),
 			Text = Color3.fromRGB(255, 244, 247),
 			Muted = Color3.fromRGB(184, 144, 158),
-			Glass = 0.15,
+			Glass = 0.14,
 		},
 	},
 	Icons = {
-		["accessibility"] = "rbxassetid://10709751939",
 		["activity"] = "rbxassetid://10709752035",
-		["alertcircle"] = "rbxassetid://10709752996",
-		["alerttriangle"] = "rbxassetid://10709753149",
-		["anchor"] = "rbxassetid://10709761530",
-		["award"] = "rbxassetid://10709769406",
-		["barchart"] = "rbxassetid://10709773755",
-		["bell"] = "rbxassetid://10709775704",
-		["bot"] = "rbxassetid://10709782230",
-		["box"] = "rbxassetid://10709782497",
-		["bug"] = "rbxassetid://10709782845",
-		["camera"] = "rbxassetid://10709789686",
 		["check"] = "rbxassetid://10709790644",
-		["checkcircle"] = "rbxassetid://10709790387",
-		["clock"] = "rbxassetid://10709805144",
-		["cloud"] = "rbxassetid://10709806740",
-		["code"] = "rbxassetid://10709810463",
-		["cog"] = "rbxassetid://10709810948",
-		["coins"] = "rbxassetid://10709811110",
-		["compass"] = "rbxassetid://10709811445",
-		["copy"] = "rbxassetid://10709812159",
-		["cpu"] = "rbxassetid://10709813383",
-		["crosshair"] = "rbxassetid://10709818534",
-		["crown"] = "rbxassetid://10709818626",
-		["database"] = "rbxassetid://10709818996",
-		["diamond"] = "rbxassetid://10709819149",
-		["download"] = "rbxassetid://10723344270",
-		["edit"] = "rbxassetid://10734883598",
-		["electricity"] = "rbxassetid://10723345749",
+		["chevrondown"] = "rbxassetid://10709790948",
 		["eye"] = "rbxassetid://10723346959",
-		["eyeoff"] = "rbxassetid://10723346871",
-		["filter"] = "rbxassetid://10723375128",
-		["flag"] = "rbxassetid://10723375890",
-		["flame"] = "rbxassetid://10723376114",
-		["focus"] = "rbxassetid://10723377537",
-		["folder"] = "rbxassetid://10723387563",
-		["gamepad"] = "rbxassetid://10723395457",
-		["gamepad2"] = "rbxassetid://10723395215",
-		["gauge"] = "rbxassetid://10723395708",
-		["gem"] = "rbxassetid://10723396000",
-		["ghost"] = "rbxassetid://10723396107",
-		["globe"] = "rbxassetid://10723404337",
-		["hammer"] = "rbxassetid://10723405360",
-		["heart"] = "rbxassetid://10723406885",
 		["home"] = "rbxassetid://10723407389",
-		["info"] = "rbxassetid://10723415903",
 		["key"] = "rbxassetid://10723416652",
-		["keyboard"] = "rbxassetid://10723416765",
-		["layers"] = "rbxassetid://10723424505",
-		["layoutdashboard"] = "rbxassetid://10723424646",
-		["link"] = "rbxassetid://10723426722",
-		["list"] = "rbxassetid://10723433811",
 		["lock"] = "rbxassetid://10723434711",
-		["magnet"] = "rbxassetid://10723435069",
-		["map"] = "rbxassetid://10734886202",
-		["mappin"] = "rbxassetid://10734886004",
-		["maximize"] = "rbxassetid://10734886735",
-		["maximize2"] = "rbxassetid://10734886496",
-		["menu"] = "rbxassetid://10734887784",
-		["messagesquare"] = "rbxassetid://10734888228",
-		["minimize"] = "rbxassetid://10734895698",
-		["monitor"] = "rbxassetid://10734896881",
-		["moon"] = "rbxassetid://10734897102",
-		["move"] = "rbxassetid://10734900011",
-		["music"] = "rbxassetid://10734905958",
-		["navigation"] = "rbxassetid://10734906744",
-		["network"] = "rbxassetid://10734906975",
-		["package"] = "rbxassetid://10734909540",
-		["palette"] = "rbxassetid://10734910430",
-		["play"] = "rbxassetid://10734923549",
-		["plus"] = "rbxassetid://10734924532",
-		["power"] = "rbxassetid://10734930466",
-		["refreshcw"] = "rbxassetid://10734933222",
-		["rocket"] = "rbxassetid://10734934585",
-		["save"] = "rbxassetid://10734941499",
-		["search"] = "rbxassetid://10734943674",
-		["server"] = "rbxassetid://10734949856",
-		["settings"] = "rbxassetid://10734950309",
-		["settings2"] = "rbxassetid://10734950020",
-		["shield"] = "rbxassetid://10734951847",
-		["shieldcheck"] = "rbxassetid://10734951367",
-		["shoppingcart"] = "rbxassetid://10734952479",
-		["signal"] = "rbxassetid://10734961133",
-		["skull"] = "rbxassetid://10734962068",
-		["sliders"] = "rbxassetid://10734963400",
-		["smartphone"] = "rbxassetid://10734963940",
-		["star"] = "rbxassetid://10734966248",
-		["sun"] = "rbxassetid://10734974297",
-		["sword"] = "rbxassetid://10734975486",
-		["swords"] = "rbxassetid://10734975692",
-		["target"] = "rbxassetid://10734977012",
-		["terminal"] = "rbxassetid://10734982144",
-		["timer"] = "rbxassetid://10734984606",
-		["trash"] = "rbxassetid://10747362393",
-		["trophy"] = "rbxassetid://10747363809",
 		["unlock"] = "rbxassetid://10747366027",
-		["user"] = "rbxassetid://10747373176",
-		["users"] = "rbxassetid://10747373426",
-		["verified"] = "rbxassetid://10747374131",
-		["wallet"] = "rbxassetid://10747376205",
-		["wand"] = "rbxassetid://10747376565",
-		["wifi"] = "rbxassetid://10747382504",
-		["wrench"] = "rbxassetid://10747383470",
+		["maximize2"] = "rbxassetid://10734886496",
+		["minimize"] = "rbxassetid://10734895698",
+		["settings"] = "rbxassetid://10734950309",
+		["shield"] = "rbxassetid://10734951847",
+		["swords"] = "rbxassetid://10734975692",
 		["x"] = "rbxassetid://10747384394",
-		["zoomin"] = "rbxassetid://10747384552",
-		["zoomout"] = "rbxassetid://10747384679",
 	},
 }
 
@@ -177,12 +84,8 @@ end
 
 local function Create(class, props, children)
 	local inst = Instance.new(class)
-	for k, v in pairs(props or {}) do
-		inst[k] = v
-	end
-	for _, child in ipairs(children or {}) do
-		child.Parent = inst
-	end
+	for k, v in pairs(props or {}) do inst[k] = v end
+	for _, child in ipairs(children or {}) do child.Parent = inst end
 	return inst
 end
 
@@ -201,33 +104,27 @@ local function Stroke(parent, color, thickness, transparency)
 end
 
 local function Tween(inst, props, time, style)
-	local t = TweenService:Create(
-		inst,
-		TweenInfo.new(time or 0.22, style or Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-		props
-	)
+	local t = TweenService:Create(inst, TweenInfo.new(time or 0.22, style or Enum.EasingStyle.Quint, Enum.EasingDirection.Out), props)
 	t:Play()
 	return t
 end
 
-local function AttachPressAnim(btn, downScale, callback)
-	downScale = downScale or 0.94
+local function AttachPress(btn, downScale, callback)
+	downScale = downScale or 0.93
 	local scale = btn:FindFirstChildOfClass("UIScale") or Create("UIScale", { Scale = 1, Parent = btn })
-	btn.MouseEnter:Connect(function()
-		Tween(scale, { Scale = 1.03 }, 0.14)
-	end)
-	btn.MouseLeave:Connect(function()
-		Tween(scale, { Scale = 1 }, 0.16)
-	end)
-	btn.MouseButton1Down:Connect(function()
-		Tween(scale, { Scale = downScale }, 0.08)
-	end)
-	btn.MouseButton1Up:Connect(function()
-		Tween(scale, { Scale = 1.03 }, 0.12)
-	end)
+	local busy = false
+	btn.MouseEnter:Connect(function() Tween(scale, { Scale = 1.025 }, 0.14) end)
+	btn.MouseLeave:Connect(function() Tween(scale, { Scale = 1 }, 0.16) end)
+	btn.MouseButton1Down:Connect(function() Tween(scale, { Scale = downScale }, 0.08) end)
+	btn.MouseButton1Up:Connect(function() Tween(scale, { Scale = 1.025 }, 0.12) end)
 	btn.MouseButton1Click:Connect(function()
-		Tween(scale, { Scale = 0.9 }, 0.06).Completed:Wait()
-		Tween(scale, { Scale = 1 }, 0.16)
+		if busy then return end
+		busy = true
+		task.spawn(function()
+			Tween(scale, { Scale = 0.9 }, 0.06).Completed:Wait()
+			Tween(scale, { Scale = 1 }, 0.16)
+			busy = false
+		end)
 		if callback then task.spawn(callback) end
 	end)
 end
@@ -236,7 +133,7 @@ local function GetSmartScale()
 	local cam = workspace.CurrentCamera
 	local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
 	local isTouch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-	local baseW, baseH = 780, 470
+	local baseW, baseH = 800, 485
 	local s = math.min((vp.X * (isTouch and 0.92 or 0.78)) / baseW, (vp.Y * (isTouch and 0.85 or 0.78)) / baseH)
 	return isTouch and math.clamp(s, 0.52, 0.94) or math.clamp(s, 0.66, 1.06)
 end
@@ -267,18 +164,35 @@ local function MakeDraggable(dragHandle, target)
 	end)
 end
 
+local function KeyCodeToName(key)
+	if typeof(key) == "EnumItem" then return key.Name end
+	if type(key) == "string" then return key end
+	return "None"
+end
+
 function KZLibrary:CreateWindow(cfg)
 	cfg = cfg or {}
-	local titleText = cfg.Title or "KZ Library"
-	local subTitleText = cfg.SubTitle or "Luxury Edition"
+	local titleText = cfg.Title or "Custom Hub"
+	local subTitleText = cfg.SubTitle or "Edition"
+	local brandName = cfg.BrandName or titleText
+	local statusText = cfg.StatusText or ("● ONLINE v" .. self.Version)
+	local logoLetter = cfg.LogoLetter or string.sub(titleText, 1, 1)
+	local notifyDefaultTitle = cfg.NotifyTitle or titleText
 	local discordInvite = cfg.Discord or ""
-	local theme = self.Themes[cfg.Theme] or self.Themes.KZObsidian
+	local guiName = cfg.GuiName or ("CustomUI_" .. tostring(math.random(1000, 9999)))
+	local theme = self.Themes[cfg.Theme] or self.Themes.Obsidian
 
-	local old = ParentGui:FindFirstChild("KZLibrary_UI")
+	local old = ParentGui:FindFirstChild(guiName)
 	if old then old:Destroy() end
 
+	local Connections = {}
+	local function Track(conn)
+		table.insert(Connections, conn)
+		return conn
+	end
+
 	local ScreenGui = Create("ScreenGui", {
-		Name = "KZLibrary_UI",
+		Name = guiName,
 		ResetOnSpawn = false,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Parent = ParentGui,
@@ -330,7 +244,7 @@ function KZLibrary:CreateWindow(cfg)
 			TextSize = 13,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextColor3 = theme.Text,
-			Text = nCfg.Title or "KZ Library",
+			Text = nCfg.Title or notifyDefaultTitle,
 			Parent = card,
 		})
 
@@ -366,9 +280,8 @@ function KZLibrary:CreateWindow(cfg)
 		end)
 	end
 
-	-- حرف V واحد لامع مع أنميشن ضغط (زر الفتح/الإغلاق العائم)
 	local Bubble = Create("ImageButton", {
-		Name = "KZ_Bubble",
+		Name = "FloatingLogo",
 		Size = UDim2.fromOffset(54, 54),
 		Position = UDim2.new(0, 18, 0.5, -27),
 		BackgroundColor3 = theme.Card,
@@ -387,21 +300,19 @@ function KZLibrary:CreateWindow(cfg)
 		}),
 		Parent = Bubble,
 	})
-
-	local bubbleV = Create("TextLabel", {
+	local bubbleLetter = Create("TextLabel", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBlack,
 		TextSize = 24,
 		TextColor3 = theme.Text,
-		Text = "V",
+		Text = logoLetter,
 		Parent = Bubble,
 	})
 
-	-- النافذة الرئيسية الشفافة الفخمة
 	local Main = Create("Frame", {
-		Name = "KZ_MainWindow",
-		Size = UDim2.fromOffset(780, 470),
+		Name = "MainWindow",
+		Size = UDim2.fromOffset(800, 485),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		BackgroundColor3 = theme.Bg,
@@ -410,7 +321,7 @@ function KZLibrary:CreateWindow(cfg)
 		Parent = ScreenGui,
 	})
 	Corner(Main, 16)
-	Stroke(Main, theme.Accent, 1.3, 0.45)
+	Stroke(Main, theme.Accent, 1.3, 0.42)
 	Create("UIGradient", {
 		Rotation = 135,
 		Color = ColorSequence.new({
@@ -423,9 +334,9 @@ function KZLibrary:CreateWindow(cfg)
 
 	local scale = Create("UIScale", { Scale = GetSmartScale(), Parent = Main })
 	if workspace.CurrentCamera then
-		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+		Track(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
 			Tween(scale, { Scale = GetSmartScale() }, 0.25)
-		end)
+		end))
 	end
 
 	local TopBar = Create("Frame", {
@@ -434,6 +345,14 @@ function KZLibrary:CreateWindow(cfg)
 		BackgroundTransparency = theme.Glass + 0.05,
 		BorderSizePixel = 0,
 		Parent = Main,
+	})
+	Create("Frame", {
+		Size = UDim2.new(1, 0, 0, 2),
+		Position = UDim2.new(0, 0, 1, -2),
+		BackgroundColor3 = theme.Accent,
+		BackgroundTransparency = 0.55,
+		BorderSizePixel = 0,
+		Parent = TopBar,
 	})
 	MakeDraggable(TopBar, Main)
 	MakeDraggable(Bubble)
@@ -449,7 +368,6 @@ function KZLibrary:CreateWindow(cfg)
 		})
 		Corner(dot, 10)
 		Stroke(dot, Color3.new(1, 1, 1), 1, 0.72)
-
 		local asset = KZLibrary:GetIcon(iconName)
 		if asset then
 			Create("ImageLabel", {
@@ -461,48 +379,46 @@ function KZLibrary:CreateWindow(cfg)
 				Parent = dot,
 			})
 		end
-		AttachPressAnim(dot, 0.82, onClick)
+		AttachPress(dot, 0.82, onClick)
 		return dot
 	end
 
 	local zoomed = false
 	makeTrafficDot(Color3.fromRGB(255, 95, 86), 14, "x", function()
+		for _, c in ipairs(Connections) do pcall(function() c:Disconnect() end) end
 		Tween(scale, { Scale = 0.85 }, 0.16)
 		Tween(Main, { BackgroundTransparency = 1 }, 0.16).Completed:Wait()
 		ScreenGui:Destroy()
 	end)
-
 	makeTrafficDot(Color3.fromRGB(255, 189, 46), 42, "minimize", function()
 		Main.Visible = false
 	end)
-
-	-- الزر الأخضر: يرجّع الواجهة لمكانها وحجمها الأنسب بأنميشن، وضغطة ثانية تكبرها لمقاس مناسب غير مبالغ
 	makeTrafficDot(Color3.fromRGB(39, 201, 63), 70, "maximize2", function()
 		zoomed = not zoomed
 		local targetScale = math.clamp(GetSmartScale() + (zoomed and 0.08 or 0), 0.52, 1.12)
 		Tween(Main, { Position = UDim2.fromScale(0.5, 0.5) }, 0.28)
 		Tween(scale, { Scale = targetScale }, 0.24)
 		WindowApi:Notify({
-			Title = "KZ Library",
-			Text = zoomed and "تم ضبط الواجهة للمقاس الأكبر المناسب." or "تمت إعادة تمركز الواجهة ومقاسها.",
+			Title = notifyDefaultTitle,
+			Text = zoomed and "تم تكبير الواجهة للمقاس الأنسب." or "تمت إعادة الواجهة لمكانها وحجمها.",
 			Type = "info",
 			Duration = 2,
 		})
 	end)
 
-	AttachPressAnim(Bubble, 0.86, function()
+	AttachPress(Bubble, 0.86, function()
 		Main.Visible = not Main.Visible
 		if Main.Visible then
 			scale.Scale = math.max(GetSmartScale() - 0.08, 0.45)
 			Tween(scale, { Scale = GetSmartScale() }, 0.22)
 		end
-		bubbleV.Rotation = bubbleV.Rotation + 360
-		Tween(bubbleV, { Rotation = 0 }, 0.35)
+		bubbleLetter.Rotation = bubbleLetter.Rotation + 360
+		Tween(bubbleLetter, { Rotation = 0 }, 0.35)
 	end)
 
-	Create("TextLabel", {
-		Size = UDim2.new(0, 260, 0, 20),
-		Position = UDim2.new(1, -276, 0, 6),
+	local topTitleLbl = Create("TextLabel", {
+		Size = UDim2.new(0, 280, 0, 20),
+		Position = UDim2.new(1, -296, 0, 6),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBold,
 		TextSize = 14,
@@ -511,9 +427,9 @@ function KZLibrary:CreateWindow(cfg)
 		Text = titleText,
 		Parent = TopBar,
 	})
-	Create("TextLabel", {
-		Size = UDim2.new(0, 260, 0, 14),
-		Position = UDim2.new(1, -276, 0, 25),
+	local topSubLbl = Create("TextLabel", {
+		Size = UDim2.new(0, 280, 0, 14),
+		Position = UDim2.new(1, -296, 0, 25),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.Gotham,
 		TextSize = 10,
@@ -523,9 +439,8 @@ function KZLibrary:CreateWindow(cfg)
 		Parent = TopBar,
 	})
 
-	-- القائمة الجانبية مع شعار V لامع واحد
 	local Sidebar = Create("Frame", {
-		Size = UDim2.new(0, 210, 1, -46),
+		Size = UDim2.new(0, 214, 1, -46),
 		Position = UDim2.new(0, 0, 0, 46),
 		BackgroundColor3 = theme.Sidebar,
 		BackgroundTransparency = theme.Glass + 0.04,
@@ -545,26 +460,24 @@ function KZLibrary:CreateWindow(cfg)
 	Corner(BrandBtn, 12)
 	Stroke(BrandBtn, theme.Accent, 1.2, 0.35)
 
-	local LogoV = Create("Frame", {
+	local LogoBox = Create("Frame", {
 		Size = UDim2.fromOffset(48, 48),
 		Position = UDim2.new(0, 12, 0.5, -24),
 		BackgroundColor3 = theme.AccentSoft,
 		Parent = BrandBtn,
 	})
-	Corner(LogoV, 13)
-	Stroke(LogoV, theme.Accent, 1.6, 0.1)
-
-	Create("TextLabel", {
+	Corner(LogoBox, 13)
+	Stroke(LogoBox, theme.Accent, 1.6, 0.1)
+	local brandLetterLbl = Create("TextLabel", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBlack,
 		TextSize = 24,
 		TextColor3 = theme.Text,
-		Text = "V",
-		Parent = LogoV,
+		Text = logoLetter,
+		Parent = LogoBox,
 	})
-
-	Create("TextLabel", {
+	local brandNameLbl = Create("TextLabel", {
 		Size = UDim2.new(1, -72, 0, 22),
 		Position = UDim2.new(0, 68, 0, 16),
 		BackgroundTransparency = 1,
@@ -572,10 +485,10 @@ function KZLibrary:CreateWindow(cfg)
 		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = theme.Text,
-		Text = "KZ HUB",
+		Text = brandName,
 		Parent = BrandBtn,
 	})
-	Create("TextLabel", {
+	local brandStatusLbl = Create("TextLabel", {
 		Size = UDim2.new(1, -72, 0, 18),
 		Position = UDim2.new(0, 68, 0, 38),
 		BackgroundTransparency = 1,
@@ -583,12 +496,25 @@ function KZLibrary:CreateWindow(cfg)
 		TextSize = 11,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = theme.Live,
-		Text = "● V LUXURY v" .. self.Version,
+		Text = statusText,
 		Parent = BrandBtn,
 	})
-	AttachPressAnim(BrandBtn, 0.96, function()
-		WindowApi:Notify({ Title = "KZ Library", Text = "شعار V الفخم جاهز.", Type = "success", Duration = 2 })
+	AttachPress(BrandBtn, 0.96, function()
+		WindowApi:Notify({ Title = notifyDefaultTitle, Text = brandName .. " جاهز.", Type = "success", Duration = 2 })
 	end)
+
+	function WindowApi:SetIdentity(info)
+		info = info or {}
+		if info.Title then topTitleLbl.Text = info.Title end
+		if info.SubTitle then topSubLbl.Text = info.SubTitle end
+		if info.BrandName then brandNameLbl.Text = info.BrandName end
+		if info.StatusText then brandStatusLbl.Text = info.StatusText end
+		if info.LogoLetter then
+			brandLetterLbl.Text = info.LogoLetter
+			bubbleLetter.Text = info.LogoLetter
+		end
+		if info.NotifyTitle then notifyDefaultTitle = info.NotifyTitle end
+	end
 
 	local SearchBox = Create("TextBox", {
 		Size = UDim2.new(1, -24, 0, 32),
@@ -621,8 +547,8 @@ function KZLibrary:CreateWindow(cfg)
 	})
 
 	local ContentArea = Create("Frame", {
-		Size = UDim2.new(1, -210, 1, -46),
-		Position = UDim2.new(0, 210, 0, 46),
+		Size = UDim2.new(1, -214, 1, -46),
+		Position = UDim2.new(0, 214, 0, 46),
 		BackgroundTransparency = 1,
 		ClipsDescendants = true,
 		Parent = Main,
@@ -649,12 +575,12 @@ function KZLibrary:CreateWindow(cfg)
 		ActiveTab = tabObj
 	end
 
-	SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
+	Track(SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
 		local q = string.lower(SearchBox.Text)
 		for _, t in ipairs(Tabs) do
 			t.Button.Visible = (q == "" or string.find(string.lower(t.Name), q, 1, true) ~= nil)
 		end
-	end)
+	end))
 
 	function WindowApi:AddGroupLabel(text)
 		Create("TextLabel", {
@@ -669,7 +595,12 @@ function KZLibrary:CreateWindow(cfg)
 		})
 	end
 
-	function WindowApi:AddTab(name, icon)
+	-- دعم تاب مقيّد: { Name = "...", Icon = "...", Locked = true, UnlockKey = "1234", LockReason = "...", CheckUnlock = function(input) return true end }
+	function WindowApi:AddTab(nameOrCfg, icon)
+		local tabCfg = type(nameOrCfg) == "table" and nameOrCfg or { Name = nameOrCfg, Icon = icon }
+		local name = tabCfg.Name or "Tab"
+		local isLocked = tabCfg.Locked == true
+
 		local btn = Create("TextButton", {
 			Size = UDim2.new(1, -8, 0, 36),
 			BackgroundColor3 = theme.Card,
@@ -680,15 +611,16 @@ function KZLibrary:CreateWindow(cfg)
 		})
 		Corner(btn, 9)
 
-		local iconAsset = KZLibrary:GetIcon(icon)
+		local iconAsset = KZLibrary:GetIcon(isLocked and "lock" or (tabCfg.Icon or icon))
+		local tabIconObj
 		if iconAsset then
-			Create("ImageLabel", {
+			tabIconObj = Create("ImageLabel", {
 				Name = "TabIcon",
 				Size = UDim2.fromOffset(16, 16),
 				Position = UDim2.new(0, 10, 0.5, -8),
 				BackgroundTransparency = 1,
 				Image = iconAsset,
-				ImageColor3 = theme.Muted,
+				ImageColor3 = isLocked and Color3.fromRGB(245, 158, 11) or theme.Muted,
 				Parent = btn,
 			})
 		end
@@ -706,13 +638,13 @@ function KZLibrary:CreateWindow(cfg)
 		})
 
 		local live = Create("TextLabel", {
-			Size = UDim2.fromOffset(44, 18),
-			Position = UDim2.new(1, -50, 0.5, -9),
-			BackgroundColor3 = Color3.fromRGB(20, 62, 36),
+			Size = UDim2.fromOffset(48, 18),
+			Position = UDim2.new(1, -54, 0.5, -9),
+			BackgroundColor3 = isLocked and Color3.fromRGB(66, 44, 15) or Color3.fromRGB(20, 62, 36),
 			Font = Enum.Font.GothamBold,
 			TextSize = 9,
-			TextColor3 = theme.Live,
-			Text = "● LIVE",
+			TextColor3 = isLocked and Color3.fromRGB(245, 158, 11) or theme.Live,
+			Text = isLocked and "LOCKED" or "● LIVE",
 			Visible = false,
 			Parent = btn,
 		})
@@ -730,15 +662,124 @@ function KZLibrary:CreateWindow(cfg)
 			Parent = ContentArea,
 		}, {
 			Create("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
-			Create("UIPadding", { PaddingBottom = UDim.new(0, 16) }),
+			Create("UIPadding", { PaddingBottom = UDim.new(0, 18) }),
 		})
 
-		local tabObj = { Name = name, Button = btn, Label = lbl, LiveBadge = live, Page = page }
+		local lockOverlay = Create("Frame", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = theme.Bg,
+			BackgroundTransparency = 0.06,
+			Visible = isLocked,
+			ZIndex = 20,
+			Parent = page,
+		})
+
+		local lockCard = Create("Frame", {
+			Size = UDim2.new(0.82, 0, 0, 195),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			BackgroundColor3 = theme.Card,
+			BackgroundTransparency = 0.06,
+			Parent = lockOverlay,
+		})
+		Corner(lockCard, 14)
+		Stroke(lockCard, Color3.fromRGB(245, 158, 11), 1.3, 0.25)
+
+		Create("TextLabel", {
+			Size = UDim2.new(1, -24, 0, 26),
+			Position = UDim2.new(0, 12, 0, 16),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamBold,
+			TextSize = 15,
+			TextColor3 = theme.Text,
+			Text = "صفحة مقيّدة — " .. name,
+			Parent = lockCard,
+		})
+		Create("TextLabel", {
+			Size = UDim2.new(1, -24, 0, 36),
+			Position = UDim2.new(0, 12, 0, 44),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.Gotham,
+			TextSize = 12,
+			TextWrapped = true,
+			TextColor3 = theme.Muted,
+			Text = tabCfg.LockReason or "أدخل مفتاح الوصول أو الكود لفتح هذه الصفحة.",
+			Parent = lockCard,
+		})
+
+		local codeBox = Create("TextBox", {
+			Size = UDim2.new(1, -48, 0, 36),
+			Position = UDim2.new(0, 24, 0, 92),
+			BackgroundColor3 = theme.Sidebar,
+			Font = Enum.Font.GothamMedium,
+			TextSize = 12,
+			PlaceholderText = "أدخل المفتاح هنا...",
+			PlaceholderColor3 = theme.Muted,
+			TextColor3 = theme.Text,
+			Text = "",
+			ClearTextOnFocus = false,
+			Parent = lockCard,
+		})
+		Corner(codeBox, 8)
+		Stroke(codeBox, theme.Stroke, 1, 0.3)
+
+		local unlockBtn = Create("TextButton", {
+			Size = UDim2.new(0, 150, 0, 36),
+			Position = UDim2.new(0.5, -75, 0, 140),
+			BackgroundColor3 = theme.Accent,
+			Font = Enum.Font.GothamBold,
+			TextSize = 12,
+			TextColor3 = Color3.new(1, 1, 1),
+			Text = "فتح الصفحة",
+			AutoButtonColor = false,
+			Parent = lockCard,
+		})
+		Corner(unlockBtn, 9)
+
+		local tabObj = { Name = name, Button = btn, Label = lbl, LiveBadge = live, Page = page, Locked = isLocked }
 		table.insert(Tabs, tabObj)
-		AttachPressAnim(btn, 0.97, function() SelectTab(tabObj) end)
+
+		local function setLocked(lockedState)
+			isLocked = lockedState
+			tabObj.Locked = lockedState
+			lockOverlay.Visible = lockedState
+			live.Text = lockedState and "LOCKED" or "● LIVE"
+			live.TextColor3 = lockedState and Color3.fromRGB(245, 158, 11) or theme.Live
+			live.BackgroundColor3 = lockedState and Color3.fromRGB(66, 44, 15) or Color3.fromRGB(20, 62, 36)
+			local newIcon = KZLibrary:GetIcon(lockedState and "lock" or (tabCfg.Icon or icon))
+			if tabIconObj and newIcon then
+				tabIconObj.Image = newIcon
+				tabIconObj.ImageColor3 = lockedState and Color3.fromRGB(245, 158, 11) or theme.Accent
+			end
+		end
+
+		AttachPress(unlockBtn, 0.93, function()
+			local inputVal = codeBox.Text
+			local ok = false
+			if type(tabCfg.CheckUnlock) == "function" then
+				ok = tabCfg.CheckUnlock(inputVal) == true
+			elseif tabCfg.UnlockKey ~= nil then
+				ok = tostring(inputVal) == tostring(tabCfg.UnlockKey)
+			else
+				ok = true
+			end
+
+			if ok then
+				setLocked(false)
+				WindowApi:Notify({ Title = notifyDefaultTitle, Text = "تم فتح صفحة " .. name, Type = "success", Duration = 2.5 })
+				if tabCfg.OnUnlock then task.spawn(tabCfg.OnUnlock, inputVal) end
+			else
+				WindowApi:Notify({ Title = notifyDefaultTitle, Text = "المفتاح غير صحيح.", Type = "error", Duration = 2.5 })
+			end
+		end)
+
+		AttachPress(btn, 0.97, function() SelectTab(tabObj) end)
 		if #Tabs == 1 then SelectTab(tabObj) end
 
 		local TabApi = {}
+
+		function TabApi:SetLocked(v) setLocked(v) end
+		function TabApi:IsLocked() return isLocked end
 
 		function TabApi:AddSection(title)
 			Create("TextLabel", {
@@ -798,7 +839,7 @@ function KZLibrary:CreateWindow(cfg)
 				Parent = row,
 			})
 			Corner(action, 8)
-			AttachPressAnim(action, 0.92, oCfg.Callback)
+			AttachPress(action, 0.92, oCfg.Callback)
 		end
 
 		function TabApi:AddToggle(oCfg)
@@ -853,12 +894,248 @@ function KZLibrary:CreateWindow(cfg)
 			})
 			Corner(knob, 10)
 
-			AttachPressAnim(pill, 0.9, function()
-				state = not state
+			local function setState(val, fire)
+				state = not not val
 				Tween(pill, { BackgroundColor3 = state and theme.Accent or theme.Stroke }, 0.18)
 				Tween(knob, { Position = state and UDim2.new(1, -23, 0.5, -10) or UDim2.new(0, 3, 0.5, -10) }, 0.18)
-				if oCfg.Callback then oCfg.Callback(state) end
+				if fire ~= false and oCfg.Callback then task.spawn(oCfg.Callback, state) end
+			end
+
+			AttachPress(pill, 0.9, function() setState(not state, true) end)
+			return {
+				Set = function(_, v) setState(v, true) end,
+				Get = function() return state end,
+			}
+		end
+
+		function TabApi:AddDropdown(oCfg)
+			local options = oCfg.Options or {}
+			local selected = oCfg.Default or options[1] or "Select"
+			local open = false
+
+			local holder = Create("Frame", {
+				Size = UDim2.new(1, 0, 0, 52),
+				BackgroundColor3 = theme.Card,
+				BackgroundTransparency = theme.Glass,
+				ClipsDescendants = true,
+				Parent = page,
+			})
+			Corner(holder, 10)
+			Stroke(holder, theme.Stroke, 1, 0.35)
+
+			local headerBtn = Create("TextButton", {
+				Size = UDim2.new(1, 0, 0, 52),
+				BackgroundTransparency = 1,
+				Text = "",
+				AutoButtonColor = false,
+				Parent = holder,
+			})
+
+			Create("TextLabel", {
+				Size = UDim2.new(0.5, -16, 0, 20),
+				Position = UDim2.new(0, 14, 0, 6),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamBold,
+				TextSize = 13,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = theme.Text,
+				Text = oCfg.Name or "Dropdown",
+				Parent = headerBtn,
+			})
+			Create("TextLabel", {
+				Size = UDim2.new(0.5, -16, 0, 16),
+				Position = UDim2.new(0, 14, 0, 26),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.Gotham,
+				TextSize = 11,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = theme.Muted,
+				Text = oCfg.Desc or "",
+				Parent = headerBtn,
+			})
+
+			local valueLbl = Create("TextLabel", {
+				Size = UDim2.fromOffset(145, 28),
+				Position = UDim2.new(1, -182, 0.5, -14),
+				BackgroundColor3 = theme.Sidebar,
+				Font = Enum.Font.GothamMedium,
+				TextSize = 12,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				TextColor3 = theme.Accent,
+				Text = tostring(selected),
+				Parent = headerBtn,
+			})
+			Corner(valueLbl, 7)
+			Stroke(valueLbl, theme.Stroke, 1, 0.3)
+
+			local arrow = Create("ImageLabel", {
+				Size = UDim2.fromOffset(16, 16),
+				Position = UDim2.new(1, -28, 0.5, -8),
+				BackgroundTransparency = 1,
+				Image = KZLibrary:GetIcon("chevrondown"),
+				ImageColor3 = theme.Muted,
+				Parent = headerBtn,
+			})
+
+			local listFrame = Create("Frame", {
+				Size = UDim2.new(1, -24, 0, 0),
+				Position = UDim2.new(0, 12, 0, 56),
+				BackgroundTransparency = 1,
+				Parent = holder,
+			}, {
+				Create("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }),
+			})
+
+			local function rebuild(newOptions)
+				options = newOptions or {}
+				for _, ch in ipairs(listFrame:GetChildren()) do
+					if ch:IsA("TextButton") then ch:Destroy() end
+				end
+				for _, opt in ipairs(options) do
+					local optBtn = Create("TextButton", {
+						Size = UDim2.new(1, 0, 0, 30),
+						BackgroundColor3 = theme.Sidebar,
+						Font = Enum.Font.GothamMedium,
+						TextSize = 12,
+						TextColor3 = (opt == selected) and theme.Accent or theme.Text,
+						Text = tostring(opt),
+						AutoButtonColor = false,
+						Parent = listFrame,
+					})
+					Corner(optBtn, 7)
+					Stroke(optBtn, theme.Stroke, 1, 0.45)
+					AttachPress(optBtn, 0.96, function()
+						selected = opt
+						valueLbl.Text = tostring(selected)
+						open = false
+						Tween(arrow, { Rotation = 0 }, 0.18)
+						Tween(holder, { Size = UDim2.new(1, 0, 0, 52) }, 0.22)
+						if oCfg.Callback then task.spawn(oCfg.Callback, selected) end
+					end)
+				end
+			end
+			rebuild(options)
+
+			AttachPress(headerBtn, 0.985, function()
+				open = not open
+				local targetH = open and (64 + (#options * 35)) or 52
+				Tween(arrow, { Rotation = open and 180 or 0 }, 0.18)
+				Tween(holder, { Size = UDim2.new(1, 0, 0, math.min(targetH, 260)) }, 0.22)
 			end)
+
+			return {
+				Set = function(_, val)
+					selected = val
+					valueLbl.Text = tostring(val)
+					if oCfg.Callback then task.spawn(oCfg.Callback, selected) end
+				end,
+				Refresh = function(_, newOptions) rebuild(newOptions) end,
+				Get = function() return selected end,
+			}
+		end
+
+		function TabApi:AddKeybind(oCfg)
+			local key = oCfg.Default or Enum.KeyCode.RightShift
+			local listening = false
+
+			local row = Create("Frame", {
+				Size = UDim2.new(1, 0, 0, 48),
+				BackgroundColor3 = theme.Card,
+				BackgroundTransparency = theme.Glass,
+				Parent = page,
+			})
+			Corner(row, 10)
+			Stroke(row, theme.Stroke, 1, 0.35)
+
+			Create("TextLabel", {
+				Size = UDim2.new(1, -145, 0, 20),
+				Position = UDim2.new(0, 14, 0, 6),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamBold,
+				TextSize = 13,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = theme.Text,
+				Text = oCfg.Name or "Keybind",
+				Parent = row,
+			})
+			Create("TextLabel", {
+				Size = UDim2.new(1, -145, 0, 16),
+				Position = UDim2.new(0, 14, 0, 26),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.Gotham,
+				TextSize = 11,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = theme.Muted,
+				Text = oCfg.Desc or "اضغط لتغيير المفتاح (Backspace للإلغاء)",
+				Parent = row,
+			})
+
+			local keyBtn = Create("TextButton", {
+				Size = UDim2.fromOffset(112, 30),
+				Position = UDim2.new(1, -124, 0.5, -15),
+				BackgroundColor3 = theme.Sidebar,
+				Font = Enum.Font.GothamBold,
+				TextSize = 12,
+				TextColor3 = theme.Accent,
+				Text = KeyCodeToName(key),
+				AutoButtonColor = false,
+				Parent = row,
+			})
+			Corner(keyBtn, 8)
+			Stroke(keyBtn, theme.Accent, 1, 0.35)
+
+			AttachPress(keyBtn, 0.92, function()
+				listening = true
+				keyBtn.Text = "..."
+			end)
+
+			Track(UserInputService.InputBegan:Connect(function(input, processed)
+				if listening and input.UserInputType == Enum.UserInputType.Keyboard then
+					listening = false
+					if input.KeyCode == Enum.KeyCode.Backspace then
+						key = nil
+						keyBtn.Text = "None"
+					else
+						key = input.KeyCode
+						keyBtn.Text = key.Name
+					end
+					if oCfg.OnChanged then task.spawn(oCfg.OnChanged, key) end
+				elseif not processed and key and input.KeyCode == key then
+					if oCfg.Callback then task.spawn(oCfg.Callback, key) end
+				end
+			end))
+
+			return {
+				Set = function(_, newKey)
+					key = newKey
+					keyBtn.Text = KeyCodeToName(key)
+				end,
+				Get = function() return key end,
+			}
+		end
+
+		function TabApi:AddKeySelector(oCfg)
+			local keys = oCfg.Keys or {
+				Enum.KeyCode.RightShift,
+				Enum.KeyCode.LeftAlt,
+				Enum.KeyCode.F,
+				Enum.KeyCode.E,
+				Enum.KeyCode.Q,
+				Enum.KeyCode.Insert,
+			}
+			local names = {}
+			for _, k in ipairs(keys) do table.insert(names, KeyCodeToName(k)) end
+
+			return TabApi:AddDropdown({
+				Name = oCfg.Name or "Key Selector",
+				Desc = oCfg.Desc or "اختر المفتاح المناسب",
+				Options = names,
+				Default = oCfg.Default and KeyCodeToName(oCfg.Default) or names[1],
+				Callback = function(chosenName)
+					local chosenEnum = Enum.KeyCode[chosenName]
+					if oCfg.Callback then task.spawn(oCfg.Callback, chosenEnum or chosenName) end
+				end,
+			})
 		end
 
 		function TabApi:AddSlider(oCfg)
@@ -885,7 +1162,6 @@ function KZLibrary:CreateWindow(cfg)
 				Text = oCfg.Name or "Slider",
 				Parent = row,
 			})
-
 			local valLbl = Create("TextLabel", {
 				Size = UDim2.fromOffset(70, 20),
 				Position = UDim2.new(1, -84, 0, 6),
@@ -897,7 +1173,6 @@ function KZLibrary:CreateWindow(cfg)
 				Text = tostring(val),
 				Parent = row,
 			})
-
 			local track = Create("TextButton", {
 				Size = UDim2.new(1, -28, 0, 8),
 				Position = UDim2.new(0, 14, 0, 38),
@@ -907,7 +1182,6 @@ function KZLibrary:CreateWindow(cfg)
 				Parent = row,
 			})
 			Corner(track, 4)
-
 			local fill = Create("Frame", {
 				Size = UDim2.fromScale((val - minV) / math.max(maxV - minV, 1), 1),
 				BackgroundColor3 = theme.Accent,
@@ -925,20 +1199,20 @@ function KZLibrary:CreateWindow(cfg)
 				if oCfg.Callback then oCfg.Callback(val) end
 			end
 
-			track.InputBegan:Connect(function(input)
+			Track(track.InputBegan:Connect(function(input)
 				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 					sliding = true
 					updateFromX(input.Position.X)
 				end
-			end)
-			UserInputService.InputEnded:Connect(function(input)
+			end))
+			Track(UserInputService.InputEnded:Connect(function(input)
 				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then sliding = false end
-			end)
-			UserInputService.InputChanged:Connect(function(input)
+			end))
+			Track(UserInputService.InputChanged:Connect(function(input)
 				if sliding and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 					updateFromX(input.Position.X)
 				end
-			end)
+			end))
 		end
 
 		function TabApi:AddDashboard()
@@ -1090,7 +1364,7 @@ function KZLibrary:CreateWindow(cfg)
 				})
 				Corner(b, 9)
 				Stroke(b, theme.Stroke, 1, 0.35)
-				AttachPressAnim(b, 0.96, cb)
+				AttachPress(b, 0.96, cb)
 			end
 
 			makeQuickBtn("↻  Reconnect Instance", 44, function()
@@ -1111,12 +1385,12 @@ function KZLibrary:CreateWindow(cfg)
 			makeQuickBtn("Copy Discord Invite", 144, function()
 				if setclipboard and discordInvite ~= "" then
 					setclipboard(discordInvite)
-					WindowApi:Notify({ Title = "KZ Library", Text = "تم نسخ رابط الديسكورد.", Type = "success" })
+					WindowApi:Notify({ Title = notifyDefaultTitle, Text = "تم نسخ رابط الديسكورد.", Type = "success" })
 				end
 			end)
 
 			local frames, last = 0, tick()
-			RunService.RenderStepped:Connect(function()
+			Track(RunService.RenderStepped:Connect(function()
 				frames += 1
 				clockLbl.Text = os.date("%H:%M:%S")
 				if tick() - last >= 1 then
@@ -1128,7 +1402,7 @@ function KZLibrary:CreateWindow(cfg)
 						b.Size = UDim2.fromOffset(7, math.clamp(math.floor((fps / 60) * 42) + math.random(-8, 8), 8, 44))
 					end
 				end
-			end)
+			end))
 		end
 
 		return TabApi
@@ -1137,7 +1411,4 @@ function KZLibrary:CreateWindow(cfg)
 	return WindowApi
 end
 
--- توافق خلفي مع أي سكربت يستدعي VOID HUB
-getgenv().VoidHub = KZLibrary
-getgenv().KZLibrary = KZLibrary
 return KZLibrary
