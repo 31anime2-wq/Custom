@@ -1,0 +1,1017 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local TeleportService = game:GetService("TeleportService")
+local HttpService = game:GetService("HttpService")
+local MarketplaceService = game:GetService("MarketplaceService")
+
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+local ParentGui = (gethui and gethui()) or (pcall(function() return game:GetService("CoreGui") end) and game:GetService("CoreGui")) or PlayerGui
+
+local VoidHub = {
+	Version = "2.0.0",
+	Themes = {
+		VoidDark = {
+			Bg = Color3.fromRGB(11, 13, 18),
+			Sidebar = Color3.fromRGB(15, 17, 24),
+			Card = Color3.fromRGB(20, 23, 32),
+			CardHover = Color3.fromRGB(27, 31, 43),
+			Stroke = Color3.fromRGB(36, 42, 58),
+			Accent = Color3.fromRGB(139, 92, 246),
+			AccentSoft = Color3.fromRGB(46, 34, 82),
+			Live = Color3.fromRGB(34, 197, 94),
+			Text = Color3.fromRGB(244, 246, 252),
+			Muted = Color3.fromRGB(145, 154, 175),
+		},
+		CyberCyan = {
+			Bg = Color3.fromRGB(9, 14, 19),
+			Sidebar = Color3.fromRGB(12, 19, 26),
+			Card = Color3.fromRGB(17, 26, 36),
+			CardHover = Color3.fromRGB(23, 35, 48),
+			Stroke = Color3.fromRGB(31, 52, 70),
+			Accent = Color3.fromRGB(34, 211, 238),
+			AccentSoft = Color3.fromRGB(16, 62, 78),
+			Live = Color3.fromRGB(16, 185, 129),
+			Text = Color3.fromRGB(238, 248, 255),
+			Muted = Color3.fromRGB(136, 162, 184),
+		},
+		CrimsonVoid = {
+			Bg = Color3.fromRGB(15, 10, 13),
+			Sidebar = Color3.fromRGB(21, 13, 17),
+			Card = Color3.fromRGB(29, 18, 23),
+			CardHover = Color3.fromRGB(39, 24, 31),
+			Stroke = Color3.fromRGB(62, 34, 45),
+			Accent = Color3.fromRGB(244, 63, 94),
+			AccentSoft = Color3.fromRGB(78, 24, 38),
+			Live = Color3.fromRGB(34, 197, 94),
+			Text = Color3.fromRGB(252, 242, 245),
+			Muted = Color3.fromRGB(176, 142, 153),
+		},
+	},
+}
+
+local function Create(class, props, children)
+	local inst = Instance.new(class)
+	for k, v in pairs(props or {}) do
+		inst[k] = v
+	end
+	for _, child in ipairs(children or {}) do
+		child.Parent = inst
+	end
+	return inst
+end
+
+local function Corner(parent, radius)
+	return Create("UICorner", { CornerRadius = UDim.new(0, radius or 8), Parent = parent })
+end
+
+local function Stroke(parent, color, thickness)
+	return Create("UIStroke", {
+		Color = color,
+		Thickness = thickness or 1,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Parent = parent,
+	})
+end
+
+local function Tween(inst, props, time)
+	local t = TweenService:Create(inst, TweenInfo.new(time or 0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), props)
+	t:Play()
+	return t
+end
+
+local function MakeDraggable(dragHandle, target)
+	target = target or dragHandle
+	local dragging, dragInput, dragStart, startPos
+
+	dragHandle.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			dragStart = input.Position
+			startPos = target.Position
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then
+					dragging = false
+				end
+			end)
+		end
+	end)
+
+	dragHandle.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+			dragInput = input
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if input == dragInput and dragging then
+			local delta = input.Position - dragStart
+			target.Position = UDim2.new(
+				startPos.X.Scale,
+				startPos.X.Offset + delta.X,
+				startPos.Y.Scale,
+				startPos.Y.Offset + delta.Y
+			)
+		end
+	end)
+end
+
+function VoidHub:CreateWindow(cfg)
+	cfg = cfg or {}
+	local titleText = cfg.Title or "VOID HUB"
+	local subTitleText = cfg.SubTitle or "Ultimate Edition"
+	local discordInvite = cfg.Discord or ""
+	local theme = self.Themes[cfg.Theme] or self.Themes.VoidDark
+
+	local old = ParentGui:FindFirstChild("VoidHub_UI")
+	if old then old:Destroy() end
+
+	local ScreenGui = Create("ScreenGui", {
+		Name = "VoidHub_UI",
+		ResetOnSpawn = false,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		Parent = ParentGui,
+	})
+
+	local NotifyHolder = Create("Frame", {
+		Name = "Notifications",
+		Size = UDim2.new(0, 300, 1, -24),
+		Position = UDim2.new(1, -18, 1, -12),
+		AnchorPoint = Vector2.new(1, 1),
+		BackgroundTransparency = 1,
+		Parent = ScreenGui,
+	}, {
+		Create("UIListLayout", {
+			VerticalAlignment = Enum.VerticalAlignment.Bottom,
+			HorizontalAlignment = Enum.HorizontalAlignment.Right,
+			Padding = UDim.new(0, 8),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+
+	local WindowApi = {}
+
+	function WindowApi:Notify(nCfg)
+		nCfg = nCfg or {}
+		local nTitle = nCfg.Title or "VOID HUB"
+		local nText = nCfg.Text or ""
+		local nTime = nCfg.Duration or 3.5
+		local nKind = string.lower(nCfg.Type or "info")
+
+		local accentMap = {
+			info = theme.Accent,
+			success = theme.Live,
+			warning = Color3.fromRGB(245, 158, 11),
+			error = Color3.fromRGB(239, 68, 68),
+		}
+		local barColor = accentMap[nKind] or theme.Accent
+
+		local card = Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundColor3 = theme.Card,
+			ClipsDescendants = true,
+			Parent = NotifyHolder,
+		})
+		Corner(card, 10)
+		Stroke(card, theme.Stroke, 1)
+
+		Create("Frame", {
+			Size = UDim2.new(0, 4, 1, 0),
+			BackgroundColor3 = barColor,
+			BorderSizePixel = 0,
+			Parent = card,
+		})
+
+		Create("TextLabel", {
+			Size = UDim2.new(1, -22, 0, 20),
+			Position = UDim2.new(0, 14, 0, 8),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamBold,
+			TextSize = 13,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = theme.Text,
+			Text = nTitle,
+			Parent = card,
+		})
+
+		Create("TextLabel", {
+			Size = UDim2.new(1, -22, 0, 0),
+			Position = UDim2.new(0, 14, 0, 28),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			Font = Enum.Font.Gotham,
+			TextSize = 12,
+			TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = theme.Muted,
+			Text = nText,
+			Parent = card,
+		})
+
+		local progress = Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 2),
+			Position = UDim2.new(0, 0, 1, -2),
+			BackgroundColor3 = barColor,
+			BorderSizePixel = 0,
+			Parent = card,
+		})
+
+		Create("UIPadding", { PaddingBottom = UDim.new(0, 10), Parent = card })
+
+		task.spawn(function()
+			Tween(progress, { Size = UDim2.new(0, 0, 0, 2) }, nTime)
+			task.wait(nTime)
+			Tween(card, { BackgroundTransparency = 1 }, 0.25).Completed:Wait()
+			card:Destroy()
+		end)
+	end
+
+	-- زر عائم (نفس فكرة الشعار الجانبي في الصورة)
+	local ToggleBubble = Create("ImageButton", {
+		Name = "VoidBubble",
+		Size = UDim2.fromOffset(52, 52),
+		Position = UDim2.new(0, 22, 0.5, -26),
+		BackgroundColor3 = theme.Card,
+		AutoButtonColor = false,
+		Parent = ScreenGui,
+	})
+	Corner(ToggleBubble, 26)
+	Stroke(ToggleBubble, theme.Accent, 2)
+
+	Create("TextLabel", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBlack,
+		TextSize = 22,
+		TextColor3 = theme.Text,
+		Text = "V",
+		Parent = ToggleBubble,
+	})
+
+	-- النافذة الرئيسية
+	local Main = Create("Frame", {
+		Name = "MainWindow",
+		Size = UDim2.fromOffset(780, 470),
+		Position = UDim2.new(0.5, -390, 0.5, -235),
+		BackgroundColor3 = theme.Bg,
+		ClipsDescendants = true,
+		Parent = ScreenGui,
+	})
+	Corner(Main, 14)
+	Stroke(Main, theme.Stroke, 1.2)
+
+	local scale = Create("UIScale", { Scale = 1, Parent = Main })
+
+	-- الشريط العلوي (Mac-style dots + عنوان)
+	local TopBar = Create("Frame", {
+		Size = UDim2.new(1, 0, 0, 42),
+		BackgroundColor3 = theme.Sidebar,
+		BorderSizePixel = 0,
+		Parent = Main,
+	})
+	MakeDraggable(TopBar, Main)
+	MakeDraggable(ToggleBubble)
+
+	local dots = {
+		{ Color = Color3.fromRGB(255, 95, 86), Pos = 14, Action = function() ScreenGui:Destroy() end },
+		{ Color = Color3.fromRGB(255, 189, 46), Pos = 34, Action = function() Main.Visible = false end },
+		{ Color = Color3.fromRGB(39, 201, 63), Pos = 54, Action = function()
+			scale.Scale = (scale.Scale == 1) and 1.08 or 1
+		end },
+	}
+	for _, d in ipairs(dots) do
+		local btn = Create("TextButton", {
+			Size = UDim2.fromOffset(12, 12),
+			Position = UDim2.new(0, d.Pos, 0.5, -6),
+			BackgroundColor3 = d.Color,
+			Text = "",
+			AutoButtonColor = false,
+			Parent = TopBar,
+		})
+		Corner(btn, 6)
+		btn.MouseButton1Click:Connect(d.Action)
+	end
+
+	Create("TextLabel", {
+		Size = UDim2.new(0, 260, 1, 0),
+		Position = UDim2.new(1, -276, 0, 0),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		TextSize = 13,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextColor3 = theme.Text,
+		Text = titleText,
+		Parent = TopBar,
+	})
+
+	Create("TextLabel", {
+		Size = UDim2.new(0, 260, 0, 14),
+		Position = UDim2.new(1, -276, 0, 22),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.Gotham,
+		TextSize = 10,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		TextColor3 = theme.Muted,
+		Text = subTitleText,
+		Parent = TopBar,
+	})
+
+	ToggleBubble.MouseButton1Click:Connect(function()
+		Main.Visible = not Main.Visible
+	end)
+
+	-- القائمة الجانبية
+	local Sidebar = Create("Frame", {
+		Size = UDim2.new(0, 205, 1, -42),
+		Position = UDim2.new(0, 0, 0, 42),
+		BackgroundColor3 = theme.Sidebar,
+		BorderSizePixel = 0,
+		Parent = Main,
+	})
+
+	local BrandBox = Create("Frame", {
+		Size = UDim2.new(1, -24, 0, 74),
+		Position = UDim2.new(0, 12, 0, 12),
+		BackgroundColor3 = theme.Card,
+		Parent = Sidebar,
+	})
+	Corner(BrandBox, 12)
+	Stroke(BrandBox, theme.Stroke, 1)
+
+	local LogoBadge = Create("Frame", {
+		Size = UDim2.fromOffset(46, 46),
+		Position = UDim2.new(0, 12, 0.5, -23),
+		BackgroundColor3 = theme.AccentSoft,
+		Parent = BrandBox,
+	})
+	Corner(LogoBadge, 12)
+	Stroke(LogoBadge, theme.Accent, 1.5)
+
+	Create("TextLabel", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBlack,
+		TextSize = 22,
+		TextColor3 = theme.Accent,
+		Text = "V",
+		Parent = LogoBadge,
+	})
+
+	Create("TextLabel", {
+		Size = UDim2.new(1, -70, 0, 22),
+		Position = UDim2.new(0, 66, 0, 16),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		TextSize = 15,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = theme.Text,
+		Text = "VOID HUB",
+		Parent = BrandBox,
+	})
+
+	Create("TextLabel", {
+		Size = UDim2.new(1, -70, 0, 18),
+		Position = UDim2.new(0, 66, 0, 38),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamMedium,
+		TextSize = 11,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = theme.Live,
+		Text = "● ONLINE v" .. self.Version,
+		Parent = BrandBox,
+	})
+
+	local SearchBox = Create("TextBox", {
+		Size = UDim2.new(1, -24, 0, 32),
+		Position = UDim2.new(0, 12, 0, 96),
+		BackgroundColor3 = theme.Card,
+		Font = Enum.Font.Gotham,
+		TextSize = 12,
+		PlaceholderText = "🔍 Search tabs...",
+		PlaceholderColor3 = theme.Muted,
+		TextColor3 = theme.Text,
+		Text = "",
+		ClearTextOnFocus = false,
+		Parent = Sidebar,
+	})
+	Corner(SearchBox, 8)
+	Stroke(SearchBox, theme.Stroke, 1)
+
+	local TabList = Create("ScrollingFrame", {
+		Size = UDim2.new(1, -16, 1, -142),
+		Position = UDim2.new(0, 8, 0, 136),
+		BackgroundTransparency = 1,
+		ScrollBarThickness = 2,
+		ScrollBarImageColor3 = theme.Accent,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+		Parent = Sidebar,
+	}, {
+		Create("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+
+	-- منطقة المحتوى
+	local ContentArea = Create("Frame", {
+		Size = UDim2.new(1, -205, 1, -42),
+		Position = UDim2.new(0, 205, 0, 42),
+		BackgroundColor3 = theme.Bg,
+		BorderSizePixel = 0,
+		ClipsDescendants = true,
+		Parent = Main,
+	})
+
+	local Tabs = {}
+	local ActiveTab = nil
+
+	local function SelectTab(tabObj)
+		if ActiveTab == tabObj then return end
+		for _, t in ipairs(Tabs) do
+			t.Page.Visible = false
+			t.Button.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+			t.Button.BackgroundTransparency = 1
+			t.Label.TextColor3 = theme.Muted
+			t.LiveBadge.Visible = false
+		end
+		tabObj.Page.Visible = true
+		tabObj.Button.BackgroundColor3 = theme.Card
+		tabObj.Button.BackgroundTransparency = 0
+		tabObj.Label.TextColor3 = theme.Text
+		tabObj.LiveBadge.Visible = true
+		ActiveTab = tabObj
+	end
+
+	SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
+		local q = string.lower(SearchBox.Text)
+		for _, t in ipairs(Tabs) do
+			t.Button.Visible = (q == "" or string.find(string.lower(t.Name), q, 1, true) ~= nil)
+		end
+	end)
+
+	function WindowApi:AddGroupLabel(text)
+		Create("TextLabel", {
+			Size = UDim2.new(1, -12, 0, 22),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamBold,
+			TextSize = 10,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = theme.Muted,
+			Text = string.upper(text),
+			Parent = TabList,
+		})
+	end
+
+	function WindowApi:AddTab(name, icon)
+		local btn = Create("TextButton", {
+			Size = UDim2.new(1, -8, 0, 36),
+			BackgroundColor3 = theme.Card,
+			BackgroundTransparency = 1,
+			Text = "",
+			AutoButtonColor = false,
+			Parent = TabList,
+		})
+		Corner(btn, 9)
+
+		local lbl = Create("TextLabel", {
+			Size = UDim2.new(1, -85, 1, 0),
+			Position = UDim2.new(0, 12, 0, 0),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamMedium,
+			TextSize = 12,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = theme.Muted,
+			Text = (icon and (icon .. "  ") or "") .. name,
+			Parent = btn,
+		})
+
+		local live = Create("TextLabel", {
+			Size = UDim2.fromOffset(44, 18),
+			Position = UDim2.new(1, -52, 0.5, -9),
+			BackgroundColor3 = Color3.fromRGB(20, 62, 36),
+			Font = Enum.Font.GothamBold,
+			TextSize = 9,
+			TextColor3 = theme.Live,
+			Text = "● LIVE",
+			Visible = false,
+			Parent = btn,
+		})
+		Corner(live, 6)
+
+		local page = Create("ScrollingFrame", {
+			Size = UDim2.new(1, -24, 1, -20),
+			Position = UDim2.new(0, 12, 0, 10),
+			BackgroundTransparency = 1,
+			ScrollBarThickness = 3,
+			ScrollBarImageColor3 = theme.Accent,
+			AutomaticCanvasSize = Enum.AutomaticSize.Y,
+			CanvasSize = UDim2.new(),
+			Visible = false,
+			Parent = ContentArea,
+		}, {
+			Create("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
+			Create("UIPadding", { PaddingBottom = UDim.new(0, 16) }),
+		})
+
+		local tabObj = { Name = name, Button = btn, Label = lbl, LiveBadge = live, Page = page }
+		table.insert(Tabs, tabObj)
+
+		btn.MouseButton1Click:Connect(function()
+			SelectTab(tabObj)
+		end)
+
+		if #Tabs == 1 then
+			SelectTab(tabObj)
+		end
+
+		local TabApi = {}
+
+		function TabApi:AddSection(title)
+			Create("TextLabel", {
+				Size = UDim2.new(1, 0, 0, 22),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamBold,
+				TextSize = 12,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = theme.Muted,
+				Text = string.upper(title),
+				Parent = page,
+			})
+		end
+
+		function TabApi:AddButton(oCfg)
+			local row = Create("Frame", {
+				Size = UDim2.new(1, 0, 0, 48),
+				BackgroundColor3 = theme.Card,
+				Parent = page,
+			})
+			Corner(row, 10)
+			Stroke(row, theme.Stroke, 1)
+
+			Create("TextLabel", {
+				Size = UDim2.new(1, -130, 0, 20),
+				Position = UDim2.new(0, 14, 0, 6),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamBold,
+				TextSize = 13,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = theme.Text,
+				Text = oCfg.Name or "Button",
+				Parent = row,
+			})
+
+			Create("TextLabel", {
+				Size = UDim2.new(1, -130, 0, 16),
+				Position = UDim2.new(0, 14, 0, 26),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.Gotham,
+				TextSize = 11,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = theme.Muted,
+				Text = oCfg.Desc or "",
+				Parent = row,
+			})
+
+			local action = Create("TextButton", {
+				Size = UDim2.fromOffset(102, 30),
+				Position = UDim2.new(1, -114, 0.5, -15),
+				BackgroundColor3 = theme.Accent,
+				Font = Enum.Font.GothamBold,
+				TextSize = 12,
+				TextColor3 = Color3.new(1, 1, 1),
+				Text = oCfg.ActionText or "Run",
+				AutoButtonColor = false,
+				Parent = row,
+			})
+			Corner(action, 8)
+
+			action.MouseButton1Click:Connect(function()
+				if oCfg.Callback then
+					task.spawn(oCfg.Callback)
+				end
+			end)
+		end
+
+		function TabApi:AddToggle(oCfg)
+			local state = oCfg.Default or false
+			local row = Create("Frame", {
+				Size = UDim2.new(1, 0, 0, 48),
+				BackgroundColor3 = theme.Card,
+				Parent = page,
+			})
+			Corner(row, 10)
+			Stroke(row, theme.Stroke, 1)
+
+			Create("TextLabel", {
+				Size = UDim2.new(1, -90, 0, 20),
+				Position = UDim2.new(0, 14, 0, 6),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamBold,
+				TextSize = 13,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = theme.Text,
+				Text = oCfg.Name or "Toggle",
+				Parent = row,
+			})
+
+			Create("TextLabel", {
+				Size = UDim2.new(1, -90, 0, 16),
+				Position = UDim2.new(0, 14, 0, 26),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.Gotham,
+				TextSize = 11,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = theme.Muted,
+				Text = oCfg.Desc or "",
+				Parent = row,
+			})
+
+			local pill = Create("TextButton", {
+				Size = UDim2.fromOffset(48, 26),
+				Position = UDim2.new(1, -62, 0.5, -13),
+				BackgroundColor3 = state and theme.Accent or theme.Stroke,
+				Text = "",
+				AutoButtonColor = false,
+				Parent = row,
+			})
+			Corner(pill, 13)
+
+			local knob = Create("Frame", {
+				Size = UDim2.fromOffset(20, 20),
+				Position = state and UDim2.new(1, -23, 0.5, -10) or UDim2.new(0, 3, 0.5, -10),
+				BackgroundColor3 = Color3.new(1, 1, 1),
+				Parent = pill,
+			})
+			Corner(knob, 10)
+
+			local function setState(val)
+				state = val
+				Tween(pill, { BackgroundColor3 = state and theme.Accent or theme.Stroke }, 0.18)
+				Tween(knob, { Position = state and UDim2.new(1, -23, 0.5, -10) or UDim2.new(0, 3, 0.5, -10) }, 0.18)
+				if oCfg.Callback then
+					task.spawn(oCfg.Callback, state)
+				end
+			end
+
+			pill.MouseButton1Click:Connect(function()
+				setState(not state)
+			end)
+		end
+
+		function TabApi:AddSlider(oCfg)
+			local minV = oCfg.Min or 0
+			local maxV = oCfg.Max or 100
+			local val = math.clamp(oCfg.Default or minV, minV, maxV)
+
+			local row = Create("Frame", {
+				Size = UDim2.new(1, 0, 0, 58),
+				BackgroundColor3 = theme.Card,
+				Parent = page,
+			})
+			Corner(row, 10)
+			Stroke(row, theme.Stroke, 1)
+
+			Create("TextLabel", {
+				Size = UDim2.new(1, -90, 0, 20),
+				Position = UDim2.new(0, 14, 0, 6),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamBold,
+				TextSize = 13,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = theme.Text,
+				Text = oCfg.Name or "Slider",
+				Parent = row,
+			})
+
+			local valLbl = Create("TextLabel", {
+				Size = UDim2.fromOffset(70, 20),
+				Position = UDim2.new(1, -84, 0, 6),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamBold,
+				TextSize = 12,
+				TextXAlignment = Enum.TextXAlignment.Right,
+				TextColor3 = theme.Accent,
+				Text = tostring(val),
+				Parent = row,
+			})
+
+			local track = Create("TextButton", {
+				Size = UDim2.new(1, -28, 0, 8),
+				Position = UDim2.new(0, 14, 0, 38),
+				BackgroundColor3 = theme.Stroke,
+				Text = "",
+				AutoButtonColor = false,
+				Parent = row,
+			})
+			Corner(track, 4)
+
+			local fill = Create("Frame", {
+				Size = UDim2.fromScale((val - minV) / math.max(maxV - minV, 1), 1),
+				BackgroundColor3 = theme.Accent,
+				BorderSizePixel = 0,
+				Parent = track,
+			})
+			Corner(fill, 4)
+
+			local sliding = false
+			local function updateFromX(x)
+				local pct = math.clamp((x - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1)
+				val = math.floor(minV + (maxV - minV) * pct)
+				fill.Size = UDim2.fromScale(pct, 1)
+				valLbl.Text = tostring(val)
+				if oCfg.Callback then
+					oCfg.Callback(val)
+				end
+			end
+
+			track.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					sliding = true
+					updateFromX(input.Position.X)
+				end
+			end)
+			UserInputService.InputEnded:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					sliding = false
+				end
+			end)
+			UserInputService.InputChanged:Connect(function(input)
+				if sliding and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+					updateFromX(input.Position.X)
+				end
+			end)
+		end
+
+		function TabApi:AddDashboard()
+			local topCard = Create("Frame", {
+				Size = UDim2.new(1, 0, 0, 96),
+				BackgroundColor3 = theme.Card,
+				Parent = page,
+			})
+			Corner(topCard, 12)
+			Stroke(topCard, theme.Stroke, 1)
+
+			local avatar = Create("ImageLabel", {
+				Size = UDim2.fromOffset(64, 64),
+				Position = UDim2.new(0, 16, 0.5, -32),
+				BackgroundColor3 = theme.Sidebar,
+				Image = Players:GetUserThumbnailAsync(LocalPlayer.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150),
+				Parent = topCard,
+			})
+			Corner(avatar, 32)
+			Stroke(avatar, theme.Accent, 2)
+
+			Create("TextLabel", {
+				Size = UDim2.new(1, -240, 0, 24),
+				Position = UDim2.new(0, 94, 0, 18),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamBold,
+				TextSize = 16,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = theme.Text,
+				Text = LocalPlayer.DisplayName .. " (@" .. LocalPlayer.Name .. ")",
+				Parent = topCard,
+			})
+
+			local gameName = "Roblox Experience"
+			pcall(function()
+				gameName = MarketplaceService:GetProductInfo(game.PlaceId).Name
+			end)
+
+			Create("TextLabel", {
+				Size = UDim2.new(1, -240, 0, 20),
+				Position = UDim2.new(0, 94, 0, 46),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.Gotham,
+				TextSize = 12,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = theme.Muted,
+				Text = gameName .. "  •  ID: " .. tostring(game.PlaceId),
+				Parent = topCard,
+			})
+
+			local clockLbl = Create("TextLabel", {
+				Size = UDim2.fromOffset(130, 32),
+				Position = UDim2.new(1, -146, 0, 16),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamBlack,
+				TextSize = 20,
+				TextXAlignment = Enum.TextXAlignment.Right,
+				TextColor3 = theme.Text,
+				Text = "00:00:00",
+				Parent = topCard,
+			})
+
+			local grid = Create("Frame", {
+				Size = UDim2.new(1, 0, 0, 196),
+				BackgroundTransparency = 1,
+				Parent = page,
+			})
+
+			local perfCard = Create("Frame", {
+				Size = UDim2.new(0.56, -6, 1, 0),
+				BackgroundColor3 = theme.Card,
+				Parent = grid,
+			})
+			Corner(perfCard, 12)
+			Stroke(perfCard, theme.Stroke, 1)
+
+			Create("TextLabel", {
+				Size = UDim2.new(1, -24, 0, 24),
+				Position = UDim2.new(0, 12, 0, 10),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamBold,
+				TextSize = 12,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = theme.Text,
+				Text = "LIVE PERFORMANCE",
+				Parent = perfCard,
+			})
+
+			local fpsLbl = Create("TextLabel", {
+				Size = UDim2.new(0.5, -16, 0, 38),
+				Position = UDim2.new(0, 12, 0, 42),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamBlack,
+				TextSize = 20,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = theme.Text,
+				Text = "60.0 FPS",
+				Parent = perfCard,
+			})
+
+			local pingLbl = Create("TextLabel", {
+				Size = UDim2.new(0.5, -16, 0, 38),
+				Position = UDim2.new(0.5, 4, 0, 42),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamBlack,
+				TextSize = 20,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = theme.Text,
+				Text = "0 ms",
+				Parent = perfCard,
+			})
+
+			local barsHolder = Create("Frame", {
+				Size = UDim2.new(1, -24, 0, 44),
+				Position = UDim2.new(0, 12, 1, -58),
+				BackgroundTransparency = 1,
+				Parent = perfCard,
+			}, {
+				Create("UIListLayout", {
+					FillDirection = Enum.FillDirection.Horizontal,
+					HorizontalAlignment = Enum.HorizontalAlignment.Center,
+					VerticalAlignment = Enum.VerticalAlignment.Bottom,
+					Padding = UDim.new(0, 4),
+				}),
+			})
+
+			local bars = {}
+			for i = 1, 24 do
+				local b = Create("Frame", {
+					Size = UDim2.fromOffset(7, 18),
+					BackgroundColor3 = theme.Accent,
+					BorderSizePixel = 0,
+					Parent = barsHolder,
+				})
+				Corner(b, 3)
+				table.insert(bars, b)
+			end
+
+			local ctrlCard = Create("Frame", {
+				Size = UDim2.new(0.44, -6, 1, 0),
+				Position = UDim2.new(0.56, 12, 0, 0),
+				BackgroundColor3 = theme.Card,
+				Parent = grid,
+			})
+			Corner(ctrlCard, 12)
+			Stroke(ctrlCard, theme.Stroke, 1)
+
+			Create("TextLabel", {
+				Size = UDim2.new(1, -24, 0, 24),
+				Position = UDim2.new(0, 12, 0, 10),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamBold,
+				TextSize = 12,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = theme.Text,
+				Text = "QUICK INSTANCE CONTROL",
+				Parent = ctrlCard,
+			})
+
+			local function makeQuickBtn(text, yPos, cb)
+				local b = Create("TextButton", {
+					Size = UDim2.new(1, -24, 0, 42),
+					Position = UDim2.new(0, 12, 0, yPos),
+					BackgroundColor3 = theme.Sidebar,
+					Font = Enum.Font.GothamMedium,
+					TextSize = 12,
+					TextColor3 = theme.Text,
+					Text = text,
+					AutoButtonColor = false,
+					Parent = ctrlCard,
+				})
+				Corner(b, 9)
+				Stroke(b, theme.Stroke, 1)
+				b.MouseButton1Click:Connect(cb)
+			end
+
+			makeQuickBtn("↻  Reconnect Instance", 44, function()
+				TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer)
+			end)
+
+			makeQuickBtn("⇄  Server Hop", 94, function()
+				pcall(function()
+					local url = ("https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=Asc&limit=25"):format(game.PlaceId)
+					local data = HttpService:JSONDecode(game:HttpGet(url))
+					for _, s in ipairs(data.data or {}) do
+						if s.playing < s.maxPlayers and s.id ~= game.JobId then
+							TeleportService:TeleportToPlaceInstance(game.PlaceId, s.id, LocalPlayer)
+							break
+						end
+					end
+				end)
+			end)
+
+			makeQuickBtn("💬  Copy Discord Invite", 144, function()
+				if setclipboard and discordInvite ~= "" then
+					setclipboard(discordInvite)
+					WindowApi:Notify({ Title = "VOID HUB", Text = "تم نسخ رابط الديسكورد.", Type = "success" })
+				end
+			end)
+
+			local frames, last = 0, tick()
+			RunService.RenderStepped:Connect(function()
+				frames += 1
+				clockLbl.Text = os.date("%H:%M:%S")
+				if tick() - last >= 1 then
+					local fps = frames
+					frames = 0
+					last = tick()
+					local ping = math.floor(LocalPlayer:GetNetworkPing() * 1000)
+					fpsLbl.Text = tostring(fps) .. ".0 FPS"
+					pingLbl.Text = tostring(ping) .. " ms"
+					for _, b in ipairs(bars) do
+						local h = math.clamp(math.floor((fps / 60) * 42) + math.random(-8, 8), 8, 44)
+						b.Size = UDim2.fromOffset(7, h)
+					end
+				end
+			end)
+		end
+
+		return TabApi
+	end
+
+	return WindowApi
+end
+
+-- ==========================================
+-- مثال تشغيل جاهز (تقدر تعدل عليه براحتك)
+-- ==========================================
+local Win = VoidHub:CreateWindow({
+	Title = "VOID HUB",
+	SubTitle = "Private Edition",
+	Theme = "VoidDark",
+	Discord = "https://discord.gg/voidhub",
+})
+
+Win:AddGroupLabel("Modules")
+local Dash = Win:AddTab("Dashboard", "📊")
+Dash:AddDashboard()
+
+local Combat = Win:AddTab("Combat & Move", "⚡")
+Combat:AddSection("Movement")
+Combat:AddSlider({
+	Name = "WalkSpeed",
+	Min = 16,
+	Max = 120,
+	Default = 16,
+	Callback = function(v)
+		local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+		if hum then hum.WalkSpeed = v end
+	end,
+})
+Combat:AddToggle({
+	Name = "High Jump",
+	Desc = "يرفع قوة القفزة بشكل ملحوظ",
+	Default = false,
+	Callback = function(state)
+		local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+		if hum then
+			hum.UseJumpPower = true
+			hum.JumpPower = state and 95 or 50
+		end
+	end,
+})
+
+Win:AddGroupLabel("Preferences")
+local SystemTab = Win:AddTab("System & Theme", "🎨")
+SystemTab:AddButton({
+	Name = "Test Notification",
+	Desc = "اختبار نظام التنبيهات",
+	ActionText = "Notify",
+	Callback = function()
+		Win:Notify({ Title = "VOID HUB", Text = "كل شيء شغال بسلاسة.", Type = "success" })
+	end,
+})
