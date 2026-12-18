@@ -10,44 +10,48 @@ local LocalPlayer = Players.LocalPlayer
 local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 local ParentGui = (gethui and gethui()) or (pcall(function() return game:GetService("CoreGui") end) and game:GetService("CoreGui")) or PlayerGui
 
-local VoidHub = {
-	Version = "2.1.0",
+local KZLibrary = {
+	Name = "KZ Library",
+	Version = "3.0.0",
 	Themes = {
-		VoidDark = {
-			Bg = Color3.fromRGB(11, 13, 18),
-			Sidebar = Color3.fromRGB(15, 17, 24),
-			Card = Color3.fromRGB(20, 23, 32),
-			CardHover = Color3.fromRGB(27, 31, 43),
-			Stroke = Color3.fromRGB(36, 42, 58),
+		KZObsidian = {
+			Bg = Color3.fromRGB(10, 11, 18),
+			BgTint = Color3.fromRGB(22, 16, 40),
+			Sidebar = Color3.fromRGB(14, 15, 25),
+			Card = Color3.fromRGB(20, 22, 36),
+			Stroke = Color3.fromRGB(58, 52, 92),
 			Accent = Color3.fromRGB(139, 92, 246),
-			AccentSoft = Color3.fromRGB(46, 34, 82),
+			AccentSoft = Color3.fromRGB(48, 30, 88),
 			Live = Color3.fromRGB(34, 197, 94),
-			Text = Color3.fromRGB(244, 246, 252),
-			Muted = Color3.fromRGB(145, 154, 175),
+			Text = Color3.fromRGB(246, 247, 255),
+			Muted = Color3.fromRGB(152, 158, 186),
+			Glass = 0.14,
 		},
 		CyberCyan = {
-			Bg = Color3.fromRGB(9, 14, 19),
-			Sidebar = Color3.fromRGB(12, 19, 26),
-			Card = Color3.fromRGB(17, 26, 36),
-			CardHover = Color3.fromRGB(23, 35, 48),
-			Stroke = Color3.fromRGB(31, 52, 70),
+			Bg = Color3.fromRGB(8, 14, 22),
+			BgTint = Color3.fromRGB(10, 34, 48),
+			Sidebar = Color3.fromRGB(11, 19, 30),
+			Card = Color3.fromRGB(16, 27, 41),
+			Stroke = Color3.fromRGB(34, 76, 102),
 			Accent = Color3.fromRGB(34, 211, 238),
-			AccentSoft = Color3.fromRGB(16, 62, 78),
+			AccentSoft = Color3.fromRGB(15, 64, 84),
 			Live = Color3.fromRGB(16, 185, 129),
-			Text = Color3.fromRGB(238, 248, 255),
-			Muted = Color3.fromRGB(136, 162, 184),
+			Text = Color3.fromRGB(238, 250, 255),
+			Muted = Color3.fromRGB(136, 168, 190),
+			Glass = 0.16,
 		},
 		CrimsonVoid = {
-			Bg = Color3.fromRGB(15, 10, 13),
-			Sidebar = Color3.fromRGB(21, 13, 17),
-			Card = Color3.fromRGB(29, 18, 23),
-			CardHover = Color3.fromRGB(39, 24, 31),
-			Stroke = Color3.fromRGB(62, 34, 45),
+			Bg = Color3.fromRGB(16, 9, 14),
+			BgTint = Color3.fromRGB(44, 14, 26),
+			Sidebar = Color3.fromRGB(21, 12, 18),
+			Card = Color3.fromRGB(30, 17, 25),
+			Stroke = Color3.fromRGB(92, 38, 58),
 			Accent = Color3.fromRGB(244, 63, 94),
-			AccentSoft = Color3.fromRGB(78, 24, 38),
+			AccentSoft = Color3.fromRGB(84, 22, 42),
 			Live = Color3.fromRGB(34, 197, 94),
-			Text = Color3.fromRGB(252, 242, 245),
-			Muted = Color3.fromRGB(176, 142, 153),
+			Text = Color3.fromRGB(255, 244, 247),
+			Muted = Color3.fromRGB(184, 144, 158),
+			Glass = 0.15,
 		},
 	},
 	Icons = {
@@ -108,6 +112,7 @@ local VoidHub = {
 		["map"] = "rbxassetid://10734886202",
 		["mappin"] = "rbxassetid://10734886004",
 		["maximize"] = "rbxassetid://10734886735",
+		["maximize2"] = "rbxassetid://10734886496",
 		["menu"] = "rbxassetid://10734887784",
 		["messagesquare"] = "rbxassetid://10734888228",
 		["minimize"] = "rbxassetid://10734895698",
@@ -159,17 +164,13 @@ local VoidHub = {
 	},
 }
 
-function VoidHub:GetIcon(name)
+function KZLibrary:GetIcon(name)
 	if type(name) ~= "string" or name == "" then return nil end
 	if string.find(name, "rbxassetid://") then return name end
 	local clean = string.lower(name):gsub("lucide", ""):gsub("-", ""):gsub(" ", "")
-	if self.Icons[clean] then
-		return self.Icons[clean]
-	end
+	if self.Icons[clean] then return self.Icons[clean] end
 	for k, v in pairs(self.Icons) do
-		if string.find(k, clean, 1, true) then
-			return v
-		end
+		if string.find(k, clean, 1, true) then return v end
 	end
 	return nil
 end
@@ -189,89 +190,95 @@ local function Corner(parent, radius)
 	return Create("UICorner", { CornerRadius = UDim.new(0, radius or 8), Parent = parent })
 end
 
-local function Stroke(parent, color, thickness)
+local function Stroke(parent, color, thickness, transparency)
 	return Create("UIStroke", {
 		Color = color,
 		Thickness = thickness or 1,
+		Transparency = transparency or 0,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		Parent = parent,
 	})
 end
 
-local function Tween(inst, props, time)
-	local t = TweenService:Create(inst, TweenInfo.new(time or 0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), props)
+local function Tween(inst, props, time, style)
+	local t = TweenService:Create(
+		inst,
+		TweenInfo.new(time or 0.22, style or Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+		props
+	)
 	t:Play()
 	return t
 end
 
--- حساب الحجم التلقائي الأنسب حسب الجهاز
+local function AttachPressAnim(btn, downScale, callback)
+	downScale = downScale or 0.94
+	local scale = btn:FindFirstChildOfClass("UIScale") or Create("UIScale", { Scale = 1, Parent = btn })
+	btn.MouseEnter:Connect(function()
+		Tween(scale, { Scale = 1.03 }, 0.14)
+	end)
+	btn.MouseLeave:Connect(function()
+		Tween(scale, { Scale = 1 }, 0.16)
+	end)
+	btn.MouseButton1Down:Connect(function()
+		Tween(scale, { Scale = downScale }, 0.08)
+	end)
+	btn.MouseButton1Up:Connect(function()
+		Tween(scale, { Scale = 1.03 }, 0.12)
+	end)
+	btn.MouseButton1Click:Connect(function()
+		Tween(scale, { Scale = 0.9 }, 0.06).Completed:Wait()
+		Tween(scale, { Scale = 1 }, 0.16)
+		if callback then task.spawn(callback) end
+	end)
+end
+
 local function GetSmartScale()
 	local cam = workspace.CurrentCamera
 	local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
 	local isTouch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	local baseW, baseH = 780, 470
-	local maxRatioW = isTouch and 0.90 or 0.78
-	local maxRatioH = isTouch and 0.84 or 0.78
-
-	local sW = (vp.X * maxRatioW) / baseW
-	local sH = (vp.Y * maxRatioH) / baseH
-	local s = math.min(sW, sH)
-
-	if isTouch then
-		return math.clamp(s, 0.52, 0.95)
-	else
-		return math.clamp(s, 0.65, 1.08)
-	end
+	local s = math.min((vp.X * (isTouch and 0.92 or 0.78)) / baseW, (vp.Y * (isTouch and 0.85 or 0.78)) / baseH)
+	return isTouch and math.clamp(s, 0.52, 0.94) or math.clamp(s, 0.66, 1.06)
 end
 
 local function MakeDraggable(dragHandle, target)
 	target = target or dragHandle
 	local dragging, dragInput, dragStart, startPos
-
 	dragHandle.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			dragging = true
 			dragStart = input.Position
 			startPos = target.Position
 			input.Changed:Connect(function()
-				if input.UserInputState == Enum.UserInputState.End then
-					dragging = false
-				end
+				if input.UserInputState == Enum.UserInputState.End then dragging = false end
 			end)
 		end
 	end)
-
 	dragHandle.InputChanged:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
 			dragInput = input
 		end
 	end)
-
 	UserInputService.InputChanged:Connect(function(input)
 		if input == dragInput and dragging then
 			local delta = input.Position - dragStart
-			target.Position = UDim2.new(
-				startPos.X.Scale,
-				startPos.X.Offset + delta.X,
-				startPos.Y.Scale,
-				startPos.Y.Offset + delta.Y
-			)
+			target.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
 		end
 	end)
 end
 
-function VoidHub:CreateWindow(cfg)
+function KZLibrary:CreateWindow(cfg)
 	cfg = cfg or {}
-	local titleText = cfg.Title or "VOID HUB"
-	local subTitleText = cfg.SubTitle or "Ultimate Edition"
+	local titleText = cfg.Title or "KZ Library"
+	local subTitleText = cfg.SubTitle or "Luxury Edition"
 	local discordInvite = cfg.Discord or ""
-	local theme = self.Themes[cfg.Theme] or self.Themes.VoidDark
+	local theme = self.Themes[cfg.Theme] or self.Themes.KZObsidian
 
-	local old = ParentGui:FindFirstChild("VoidHub_UI")
+	local old = ParentGui:FindFirstChild("KZLibrary_UI")
 	if old then old:Destroy() end
 
 	local ScreenGui = Create("ScreenGui", {
-		Name = "VoidHub_UI",
+		Name = "KZLibrary_UI",
 		ResetOnSpawn = false,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		Parent = ParentGui,
@@ -279,7 +286,7 @@ function VoidHub:CreateWindow(cfg)
 
 	local NotifyHolder = Create("Frame", {
 		Name = "Notifications",
-		Size = UDim2.new(0, 290, 1, -24),
+		Size = UDim2.new(0, 295, 1, -24),
 		Position = UDim2.new(1, -18, 1, -12),
 		AnchorPoint = Vector2.new(1, 1),
 		BackgroundTransparency = 1,
@@ -297,35 +304,23 @@ function VoidHub:CreateWindow(cfg)
 
 	function WindowApi:Notify(nCfg)
 		nCfg = nCfg or {}
-		local nTitle = nCfg.Title or "VOID HUB"
-		local nText = nCfg.Text or ""
-		local nTime = nCfg.Duration or 3.5
-		local nKind = string.lower(nCfg.Type or "info")
-
-		local accentMap = {
+		local barColor = ({
 			info = theme.Accent,
 			success = theme.Live,
 			warning = Color3.fromRGB(245, 158, 11),
 			error = Color3.fromRGB(239, 68, 68),
-		}
-		local barColor = accentMap[nKind] or theme.Accent
+		})[string.lower(nCfg.Type or "info")] or theme.Accent
 
 		local card = Create("Frame", {
 			Size = UDim2.new(1, 0, 0, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
 			BackgroundColor3 = theme.Card,
+			BackgroundTransparency = theme.Glass,
 			ClipsDescendants = true,
 			Parent = NotifyHolder,
 		})
-		Corner(card, 10)
-		Stroke(card, theme.Stroke, 1)
-
-		Create("Frame", {
-			Size = UDim2.new(0, 4, 1, 0),
-			BackgroundColor3 = barColor,
-			BorderSizePixel = 0,
-			Parent = card,
-		})
+		Corner(card, 11)
+		Stroke(card, barColor, 1.1, 0.25)
 
 		Create("TextLabel", {
 			Size = UDim2.new(1, -22, 0, 20),
@@ -335,7 +330,7 @@ function VoidHub:CreateWindow(cfg)
 			TextSize = 13,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextColor3 = theme.Text,
-			Text = nTitle,
+			Text = nCfg.Title or "KZ Library",
 			Parent = card,
 		})
 
@@ -349,121 +344,176 @@ function VoidHub:CreateWindow(cfg)
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextColor3 = theme.Muted,
-			Text = nText,
+			Text = nCfg.Text or "",
 			Parent = card,
 		})
 
-		local progress = Create("Frame", {
-			Size = UDim2.new(1, 0, 0, 2),
-			Position = UDim2.new(0, 0, 1, -2),
+		local bar = Create("Frame", {
+			Size = UDim2.new(1, 0, 0, 2.5),
+			Position = UDim2.new(0, 0, 1, -2.5),
 			BackgroundColor3 = barColor,
 			BorderSizePixel = 0,
 			Parent = card,
 		})
-
 		Create("UIPadding", { PaddingBottom = UDim.new(0, 10), Parent = card })
 
 		task.spawn(function()
-			Tween(progress, { Size = UDim2.new(0, 0, 0, 2) }, nTime)
-			task.wait(nTime)
+			local dur = nCfg.Duration or 3.5
+			Tween(bar, { Size = UDim2.new(0, 0, 0, 2.5) }, dur, Enum.EasingStyle.Linear)
+			task.wait(dur)
 			Tween(card, { BackgroundTransparency = 1 }, 0.25).Completed:Wait()
 			card:Destroy()
 		end)
 	end
 
-	-- زر عائم للفتح والإغلاق
-	local ToggleBubble = Create("ImageButton", {
-		Name = "VoidBubble",
-		Size = UDim2.fromOffset(48, 48),
-		Position = UDim2.new(0, 18, 0.5, -24),
+	-- حرف V واحد لامع مع أنميشن ضغط (زر الفتح/الإغلاق العائم)
+	local Bubble = Create("ImageButton", {
+		Name = "KZ_Bubble",
+		Size = UDim2.fromOffset(54, 54),
+		Position = UDim2.new(0, 18, 0.5, -27),
 		BackgroundColor3 = theme.Card,
+		BackgroundTransparency = 0.08,
 		AutoButtonColor = false,
 		Parent = ScreenGui,
 	})
-	Corner(ToggleBubble, 24)
-	Stroke(ToggleBubble, theme.Accent, 2)
+	Corner(Bubble, 27)
+	Stroke(Bubble, theme.Accent, 2, 0.1)
+	Create("UIGradient", {
+		Rotation = 45,
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, theme.AccentSoft),
+			ColorSequenceKeypoint.new(0.5, theme.Card),
+			ColorSequenceKeypoint.new(1, theme.Accent),
+		}),
+		Parent = Bubble,
+	})
 
-	Create("TextLabel", {
+	local bubbleV = Create("TextLabel", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBlack,
-		TextSize = 20,
+		TextSize = 24,
 		TextColor3 = theme.Text,
 		Text = "V",
-		Parent = ToggleBubble,
+		Parent = Bubble,
 	})
 
-	-- النافذة الرئيسية (متمركزة بـ AnchorPoint عشان التحجيم يكون ناعم)
+	-- النافذة الرئيسية الشفافة الفخمة
 	local Main = Create("Frame", {
-		Name = "MainWindow",
+		Name = "KZ_MainWindow",
 		Size = UDim2.fromOffset(780, 470),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		BackgroundColor3 = theme.Bg,
+		BackgroundTransparency = theme.Glass,
 		ClipsDescendants = true,
 		Parent = ScreenGui,
 	})
-	Corner(Main, 14)
-	Stroke(Main, theme.Stroke, 1.2)
+	Corner(Main, 16)
+	Stroke(Main, theme.Accent, 1.3, 0.45)
+	Create("UIGradient", {
+		Rotation = 135,
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, theme.BgTint),
+			ColorSequenceKeypoint.new(0.55, theme.Bg),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(8, 9, 15)),
+		}),
+		Parent = Main,
+	})
 
 	local scale = Create("UIScale", { Scale = GetSmartScale(), Parent = Main })
-
-	-- تحديث الحجم تلقائياً عند تغيير حجم الشاشة أو تدوير الجوال
-	local function ApplyResponsiveScale()
-		local target = GetSmartScale()
-		Tween(scale, { Scale = target }, 0.25)
-	end
 	if workspace.CurrentCamera then
-		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(ApplyResponsiveScale)
+		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+			Tween(scale, { Scale = GetSmartScale() }, 0.25)
+		end)
 	end
 
-	-- الشريط العلوي
 	local TopBar = Create("Frame", {
-		Size = UDim2.new(1, 0, 0, 42),
+		Size = UDim2.new(1, 0, 0, 46),
 		BackgroundColor3 = theme.Sidebar,
+		BackgroundTransparency = theme.Glass + 0.05,
 		BorderSizePixel = 0,
 		Parent = Main,
 	})
 	MakeDraggable(TopBar, Main)
-	MakeDraggable(ToggleBubble)
+	MakeDraggable(Bubble)
 
-	local userZoomOffset = 0
-	local dots = {
-		{ Color = Color3.fromRGB(255, 95, 86), Pos = 14, Action = function() ScreenGui:Destroy() end },
-		{ Color = Color3.fromRGB(255, 189, 46), Pos = 34, Action = function() Main.Visible = false end },
-		{ Color = Color3.fromRGB(39, 201, 63), Pos = 54, Action = function()
-			userZoomOffset = (userZoomOffset == 0) and 0.08 or 0
-			Tween(scale, { Scale = math.clamp(GetSmartScale() + userZoomOffset, 0.5, 1.15) }, 0.2)
-		end },
-	}
-	for _, d in ipairs(dots) do
-		local btn = Create("TextButton", {
-			Size = UDim2.fromOffset(12, 12),
-			Position = UDim2.new(0, d.Pos, 0.5, -6),
-			BackgroundColor3 = d.Color,
+	local function makeTrafficDot(color, xPos, iconName, onClick)
+		local dot = Create("TextButton", {
+			Size = UDim2.fromOffset(20, 20),
+			Position = UDim2.new(0, xPos, 0.5, -10),
+			BackgroundColor3 = color,
 			Text = "",
 			AutoButtonColor = false,
 			Parent = TopBar,
 		})
-		Corner(btn, 6)
-		btn.MouseButton1Click:Connect(d.Action)
+		Corner(dot, 10)
+		Stroke(dot, Color3.new(1, 1, 1), 1, 0.72)
+
+		local asset = KZLibrary:GetIcon(iconName)
+		if asset then
+			Create("ImageLabel", {
+				Size = UDim2.fromOffset(11, 11),
+				Position = UDim2.new(0.5, -5.5, 0.5, -5.5),
+				BackgroundTransparency = 1,
+				Image = asset,
+				ImageColor3 = Color3.fromRGB(16, 16, 20),
+				Parent = dot,
+			})
+		end
+		AttachPressAnim(dot, 0.82, onClick)
+		return dot
 	end
 
+	local zoomed = false
+	makeTrafficDot(Color3.fromRGB(255, 95, 86), 14, "x", function()
+		Tween(scale, { Scale = 0.85 }, 0.16)
+		Tween(Main, { BackgroundTransparency = 1 }, 0.16).Completed:Wait()
+		ScreenGui:Destroy()
+	end)
+
+	makeTrafficDot(Color3.fromRGB(255, 189, 46), 42, "minimize", function()
+		Main.Visible = false
+	end)
+
+	-- الزر الأخضر: يرجّع الواجهة لمكانها وحجمها الأنسب بأنميشن، وضغطة ثانية تكبرها لمقاس مناسب غير مبالغ
+	makeTrafficDot(Color3.fromRGB(39, 201, 63), 70, "maximize2", function()
+		zoomed = not zoomed
+		local targetScale = math.clamp(GetSmartScale() + (zoomed and 0.08 or 0), 0.52, 1.12)
+		Tween(Main, { Position = UDim2.fromScale(0.5, 0.5) }, 0.28)
+		Tween(scale, { Scale = targetScale }, 0.24)
+		WindowApi:Notify({
+			Title = "KZ Library",
+			Text = zoomed and "تم ضبط الواجهة للمقاس الأكبر المناسب." or "تمت إعادة تمركز الواجهة ومقاسها.",
+			Type = "info",
+			Duration = 2,
+		})
+	end)
+
+	AttachPressAnim(Bubble, 0.86, function()
+		Main.Visible = not Main.Visible
+		if Main.Visible then
+			scale.Scale = math.max(GetSmartScale() - 0.08, 0.45)
+			Tween(scale, { Scale = GetSmartScale() }, 0.22)
+		end
+		bubbleV.Rotation = bubbleV.Rotation + 360
+		Tween(bubbleV, { Rotation = 0 }, 0.35)
+	end)
+
 	Create("TextLabel", {
-		Size = UDim2.new(0, 260, 1, 0),
-		Position = UDim2.new(1, -276, 0, 0),
+		Size = UDim2.new(0, 260, 0, 20),
+		Position = UDim2.new(1, -276, 0, 6),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBold,
-		TextSize = 13,
+		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		TextColor3 = theme.Text,
 		Text = titleText,
 		Parent = TopBar,
 	})
-
 	Create("TextLabel", {
 		Size = UDim2.new(0, 260, 0, 14),
-		Position = UDim2.new(1, -276, 0, 22),
+		Position = UDim2.new(1, -276, 0, 25),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.Gotham,
 		TextSize = 10,
@@ -473,75 +523,78 @@ function VoidHub:CreateWindow(cfg)
 		Parent = TopBar,
 	})
 
-	ToggleBubble.MouseButton1Click:Connect(function()
-		Main.Visible = not Main.Visible
-	end)
-
-	-- القائمة الجانبية
+	-- القائمة الجانبية مع شعار V لامع واحد
 	local Sidebar = Create("Frame", {
-		Size = UDim2.new(0, 205, 1, -42),
-		Position = UDim2.new(0, 0, 0, 42),
+		Size = UDim2.new(0, 210, 1, -46),
+		Position = UDim2.new(0, 0, 0, 46),
 		BackgroundColor3 = theme.Sidebar,
+		BackgroundTransparency = theme.Glass + 0.04,
 		BorderSizePixel = 0,
 		Parent = Main,
 	})
 
-	local BrandBox = Create("Frame", {
+	local BrandBtn = Create("TextButton", {
 		Size = UDim2.new(1, -24, 0, 74),
 		Position = UDim2.new(0, 12, 0, 12),
 		BackgroundColor3 = theme.Card,
+		BackgroundTransparency = theme.Glass,
+		Text = "",
+		AutoButtonColor = false,
 		Parent = Sidebar,
 	})
-	Corner(BrandBox, 12)
-	Stroke(BrandBox, theme.Stroke, 1)
+	Corner(BrandBtn, 12)
+	Stroke(BrandBtn, theme.Accent, 1.2, 0.35)
 
-	local LogoBadge = Create("Frame", {
-		Size = UDim2.fromOffset(46, 46),
-		Position = UDim2.new(0, 12, 0.5, -23),
+	local LogoV = Create("Frame", {
+		Size = UDim2.fromOffset(48, 48),
+		Position = UDim2.new(0, 12, 0.5, -24),
 		BackgroundColor3 = theme.AccentSoft,
-		Parent = BrandBox,
+		Parent = BrandBtn,
 	})
-	Corner(LogoBadge, 12)
-	Stroke(LogoBadge, theme.Accent, 1.5)
+	Corner(LogoV, 13)
+	Stroke(LogoV, theme.Accent, 1.6, 0.1)
 
 	Create("TextLabel", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBlack,
-		TextSize = 22,
-		TextColor3 = theme.Accent,
+		TextSize = 24,
+		TextColor3 = theme.Text,
 		Text = "V",
-		Parent = LogoBadge,
+		Parent = LogoV,
 	})
 
 	Create("TextLabel", {
-		Size = UDim2.new(1, -70, 0, 22),
-		Position = UDim2.new(0, 66, 0, 16),
+		Size = UDim2.new(1, -72, 0, 22),
+		Position = UDim2.new(0, 68, 0, 16),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBold,
-		TextSize = 15,
+		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = theme.Text,
-		Text = "VOID HUB",
-		Parent = BrandBox,
+		Text = "KZ HUB",
+		Parent = BrandBtn,
 	})
-
 	Create("TextLabel", {
-		Size = UDim2.new(1, -70, 0, 18),
-		Position = UDim2.new(0, 66, 0, 38),
+		Size = UDim2.new(1, -72, 0, 18),
+		Position = UDim2.new(0, 68, 0, 38),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamMedium,
 		TextSize = 11,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = theme.Live,
-		Text = "● ONLINE v" .. self.Version,
-		Parent = BrandBox,
+		Text = "● V LUXURY v" .. self.Version,
+		Parent = BrandBtn,
 	})
+	AttachPressAnim(BrandBtn, 0.96, function()
+		WindowApi:Notify({ Title = "KZ Library", Text = "شعار V الفخم جاهز.", Type = "success", Duration = 2 })
+	end)
 
 	local SearchBox = Create("TextBox", {
 		Size = UDim2.new(1, -24, 0, 32),
 		Position = UDim2.new(0, 12, 0, 96),
 		BackgroundColor3 = theme.Card,
+		BackgroundTransparency = theme.Glass,
 		Font = Enum.Font.Gotham,
 		TextSize = 12,
 		PlaceholderText = "Search tabs...",
@@ -552,7 +605,7 @@ function VoidHub:CreateWindow(cfg)
 		Parent = Sidebar,
 	})
 	Corner(SearchBox, 8)
-	Stroke(SearchBox, theme.Stroke, 1)
+	Stroke(SearchBox, theme.Stroke, 1, 0.35)
 
 	local TabList = Create("ScrollingFrame", {
 		Size = UDim2.new(1, -16, 1, -142),
@@ -568,17 +621,14 @@ function VoidHub:CreateWindow(cfg)
 	})
 
 	local ContentArea = Create("Frame", {
-		Size = UDim2.new(1, -205, 1, -42),
-		Position = UDim2.new(0, 205, 0, 42),
-		BackgroundColor3 = theme.Bg,
-		BorderSizePixel = 0,
+		Size = UDim2.new(1, -210, 1, -46),
+		Position = UDim2.new(0, 210, 0, 46),
+		BackgroundTransparency = 1,
 		ClipsDescendants = true,
 		Parent = Main,
 	})
 
-	local Tabs = {}
-	local ActiveTab = nil
-
+	local Tabs, ActiveTab = {}, nil
 	local function SelectTab(tabObj)
 		if ActiveTab == tabObj then return end
 		for _, t in ipairs(Tabs) do
@@ -591,7 +641,7 @@ function VoidHub:CreateWindow(cfg)
 		end
 		tabObj.Page.Visible = true
 		tabObj.Button.BackgroundColor3 = theme.Card
-		tabObj.Button.BackgroundTransparency = 0
+		tabObj.Button.BackgroundTransparency = theme.Glass
 		tabObj.Label.TextColor3 = theme.Text
 		tabObj.LiveBadge.Visible = true
 		local activeIco = tabObj.Button:FindFirstChild("TabIcon")
@@ -630,10 +680,8 @@ function VoidHub:CreateWindow(cfg)
 		})
 		Corner(btn, 9)
 
-		local iconAsset = VoidHub:GetIcon(icon)
-		local hasIcon = iconAsset ~= nil
-
-		if hasIcon then
+		local iconAsset = KZLibrary:GetIcon(icon)
+		if iconAsset then
 			Create("ImageLabel", {
 				Name = "TabIcon",
 				Size = UDim2.fromOffset(16, 16),
@@ -646,8 +694,8 @@ function VoidHub:CreateWindow(cfg)
 		end
 
 		local lbl = Create("TextLabel", {
-			Size = UDim2.new(1, hasIcon and -92 or -82, 1, 0),
-			Position = UDim2.new(0, hasIcon and 32 or 12, 0, 0),
+			Size = UDim2.new(1, iconAsset and -92 or -82, 1, 0),
+			Position = UDim2.new(0, iconAsset and 32 or 12, 0, 0),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.GothamMedium,
 			TextSize = 12,
@@ -687,14 +735,8 @@ function VoidHub:CreateWindow(cfg)
 
 		local tabObj = { Name = name, Button = btn, Label = lbl, LiveBadge = live, Page = page }
 		table.insert(Tabs, tabObj)
-
-		btn.MouseButton1Click:Connect(function()
-			SelectTab(tabObj)
-		end)
-
-		if #Tabs == 1 then
-			SelectTab(tabObj)
-		end
+		AttachPressAnim(btn, 0.97, function() SelectTab(tabObj) end)
+		if #Tabs == 1 then SelectTab(tabObj) end
 
 		local TabApi = {}
 
@@ -715,10 +757,11 @@ function VoidHub:CreateWindow(cfg)
 			local row = Create("Frame", {
 				Size = UDim2.new(1, 0, 0, 48),
 				BackgroundColor3 = theme.Card,
+				BackgroundTransparency = theme.Glass,
 				Parent = page,
 			})
 			Corner(row, 10)
-			Stroke(row, theme.Stroke, 1)
+			Stroke(row, theme.Stroke, 1, 0.35)
 
 			Create("TextLabel", {
 				Size = UDim2.new(1, -130, 0, 20),
@@ -731,7 +774,6 @@ function VoidHub:CreateWindow(cfg)
 				Text = oCfg.Name or "Button",
 				Parent = row,
 			})
-
 			Create("TextLabel", {
 				Size = UDim2.new(1, -130, 0, 16),
 				Position = UDim2.new(0, 14, 0, 26),
@@ -756,10 +798,7 @@ function VoidHub:CreateWindow(cfg)
 				Parent = row,
 			})
 			Corner(action, 8)
-
-			action.MouseButton1Click:Connect(function()
-				if oCfg.Callback then task.spawn(oCfg.Callback) end
-			end)
+			AttachPressAnim(action, 0.92, oCfg.Callback)
 		end
 
 		function TabApi:AddToggle(oCfg)
@@ -767,10 +806,11 @@ function VoidHub:CreateWindow(cfg)
 			local row = Create("Frame", {
 				Size = UDim2.new(1, 0, 0, 48),
 				BackgroundColor3 = theme.Card,
+				BackgroundTransparency = theme.Glass,
 				Parent = page,
 			})
 			Corner(row, 10)
-			Stroke(row, theme.Stroke, 1)
+			Stroke(row, theme.Stroke, 1, 0.35)
 
 			Create("TextLabel", {
 				Size = UDim2.new(1, -90, 0, 20),
@@ -783,7 +823,6 @@ function VoidHub:CreateWindow(cfg)
 				Text = oCfg.Name or "Toggle",
 				Parent = row,
 			})
-
 			Create("TextLabel", {
 				Size = UDim2.new(1, -90, 0, 16),
 				Position = UDim2.new(0, 14, 0, 26),
@@ -814,28 +853,26 @@ function VoidHub:CreateWindow(cfg)
 			})
 			Corner(knob, 10)
 
-			local function setState(val)
-				state = val
+			AttachPressAnim(pill, 0.9, function()
+				state = not state
 				Tween(pill, { BackgroundColor3 = state and theme.Accent or theme.Stroke }, 0.18)
 				Tween(knob, { Position = state and UDim2.new(1, -23, 0.5, -10) or UDim2.new(0, 3, 0.5, -10) }, 0.18)
-				if oCfg.Callback then task.spawn(oCfg.Callback, state) end
-			end
-
-			pill.MouseButton1Click:Connect(function() setState(not state) end)
+				if oCfg.Callback then oCfg.Callback(state) end
+			end)
 		end
 
 		function TabApi:AddSlider(oCfg)
-			local minV = oCfg.Min or 0
-			local maxV = oCfg.Max or 100
+			local minV, maxV = oCfg.Min or 0, oCfg.Max or 100
 			local val = math.clamp(oCfg.Default or minV, minV, maxV)
 
 			local row = Create("Frame", {
 				Size = UDim2.new(1, 0, 0, 58),
 				BackgroundColor3 = theme.Card,
+				BackgroundTransparency = theme.Glass,
 				Parent = page,
 			})
 			Corner(row, 10)
-			Stroke(row, theme.Stroke, 1)
+			Stroke(row, theme.Stroke, 1, 0.35)
 
 			Create("TextLabel", {
 				Size = UDim2.new(1, -90, 0, 20),
@@ -895,9 +932,7 @@ function VoidHub:CreateWindow(cfg)
 				end
 			end)
 			UserInputService.InputEnded:Connect(function(input)
-				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-					sliding = false
-				end
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then sliding = false end
 			end)
 			UserInputService.InputChanged:Connect(function(input)
 				if sliding and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
@@ -910,10 +945,11 @@ function VoidHub:CreateWindow(cfg)
 			local topCard = Create("Frame", {
 				Size = UDim2.new(1, 0, 0, 96),
 				BackgroundColor3 = theme.Card,
+				BackgroundTransparency = theme.Glass,
 				Parent = page,
 			})
 			Corner(topCard, 12)
-			Stroke(topCard, theme.Stroke, 1)
+			Stroke(topCard, theme.Stroke, 1, 0.35)
 
 			local avatar = Create("ImageLabel", {
 				Size = UDim2.fromOffset(64, 64),
@@ -923,7 +959,7 @@ function VoidHub:CreateWindow(cfg)
 				Parent = topCard,
 			})
 			Corner(avatar, 32)
-			Stroke(avatar, theme.Accent, 2)
+			Stroke(avatar, theme.Accent, 2, 0.1)
 
 			Create("TextLabel", {
 				Size = UDim2.new(1, -240, 0, 24),
@@ -938,10 +974,7 @@ function VoidHub:CreateWindow(cfg)
 			})
 
 			local gameName = "Roblox Experience"
-			pcall(function()
-				gameName = MarketplaceService:GetProductInfo(game.PlaceId).Name
-			end)
-
+			pcall(function() gameName = MarketplaceService:GetProductInfo(game.PlaceId).Name end)
 			Create("TextLabel", {
 				Size = UDim2.new(1, -240, 0, 20),
 				Position = UDim2.new(0, 94, 0, 46),
@@ -966,19 +999,15 @@ function VoidHub:CreateWindow(cfg)
 				Parent = topCard,
 			})
 
-			local grid = Create("Frame", {
-				Size = UDim2.new(1, 0, 0, 196),
-				BackgroundTransparency = 1,
-				Parent = page,
-			})
-
+			local grid = Create("Frame", { Size = UDim2.new(1, 0, 0, 196), BackgroundTransparency = 1, Parent = page })
 			local perfCard = Create("Frame", {
 				Size = UDim2.new(0.56, -6, 1, 0),
 				BackgroundColor3 = theme.Card,
+				BackgroundTransparency = theme.Glass,
 				Parent = grid,
 			})
 			Corner(perfCard, 12)
-			Stroke(perfCard, theme.Stroke, 1)
+			Stroke(perfCard, theme.Stroke, 1, 0.35)
 
 			Create("TextLabel", {
 				Size = UDim2.new(1, -24, 0, 24),
@@ -1003,7 +1032,6 @@ function VoidHub:CreateWindow(cfg)
 				Text = "60.0 FPS",
 				Parent = perfCard,
 			})
-
 			local pingLbl = Create("TextLabel", {
 				Size = UDim2.new(0.5, -16, 0, 38),
 				Position = UDim2.new(0.5, 4, 0, 42),
@@ -1031,13 +1059,8 @@ function VoidHub:CreateWindow(cfg)
 			})
 
 			local bars = {}
-			for i = 1, 24 do
-				local b = Create("Frame", {
-					Size = UDim2.fromOffset(7, 18),
-					BackgroundColor3 = theme.Accent,
-					BorderSizePixel = 0,
-					Parent = barsHolder,
-				})
+			for _ = 1, 24 do
+				local b = Create("Frame", { Size = UDim2.fromOffset(7, 18), BackgroundColor3 = theme.Accent, BorderSizePixel = 0, Parent = barsHolder })
 				Corner(b, 3)
 				table.insert(bars, b)
 			end
@@ -1046,28 +1069,18 @@ function VoidHub:CreateWindow(cfg)
 				Size = UDim2.new(0.44, -6, 1, 0),
 				Position = UDim2.new(0.56, 12, 0, 0),
 				BackgroundColor3 = theme.Card,
+				BackgroundTransparency = theme.Glass,
 				Parent = grid,
 			})
 			Corner(ctrlCard, 12)
-			Stroke(ctrlCard, theme.Stroke, 1)
-
-			Create("TextLabel", {
-				Size = UDim2.new(1, -24, 0, 24),
-				Position = UDim2.new(0, 12, 0, 10),
-				BackgroundTransparency = 1,
-				Font = Enum.Font.GothamBold,
-				TextSize = 12,
-				TextXAlignment = Enum.TextXAlignment.Left,
-				TextColor3 = theme.Text,
-				Text = "QUICK INSTANCE CONTROL",
-				Parent = ctrlCard,
-			})
+			Stroke(ctrlCard, theme.Stroke, 1, 0.35)
 
 			local function makeQuickBtn(text, yPos, cb)
 				local b = Create("TextButton", {
 					Size = UDim2.new(1, -24, 0, 42),
 					Position = UDim2.new(0, 12, 0, yPos),
 					BackgroundColor3 = theme.Sidebar,
+					BackgroundTransparency = theme.Glass,
 					Font = Enum.Font.GothamMedium,
 					TextSize = 12,
 					TextColor3 = theme.Text,
@@ -1076,14 +1089,13 @@ function VoidHub:CreateWindow(cfg)
 					Parent = ctrlCard,
 				})
 				Corner(b, 9)
-				Stroke(b, theme.Stroke, 1)
-				b.MouseButton1Click:Connect(cb)
+				Stroke(b, theme.Stroke, 1, 0.35)
+				AttachPressAnim(b, 0.96, cb)
 			end
 
 			makeQuickBtn("↻  Reconnect Instance", 44, function()
 				TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer)
 			end)
-
 			makeQuickBtn("⇄  Server Hop", 94, function()
 				pcall(function()
 					local url = ("https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=Asc&limit=25"):format(game.PlaceId)
@@ -1096,11 +1108,10 @@ function VoidHub:CreateWindow(cfg)
 					end
 				end)
 			end)
-
 			makeQuickBtn("Copy Discord Invite", 144, function()
 				if setclipboard and discordInvite ~= "" then
 					setclipboard(discordInvite)
-					WindowApi:Notify({ Title = "VOID HUB", Text = "تم نسخ رابط الديسكورد.", Type = "success" })
+					WindowApi:Notify({ Title = "KZ Library", Text = "تم نسخ رابط الديسكورد.", Type = "success" })
 				end
 			end)
 
@@ -1110,14 +1121,11 @@ function VoidHub:CreateWindow(cfg)
 				clockLbl.Text = os.date("%H:%M:%S")
 				if tick() - last >= 1 then
 					local fps = frames
-					frames = 0
-					last = tick()
-					local ping = math.floor(LocalPlayer:GetNetworkPing() * 1000)
+					frames, last = 0, tick()
 					fpsLbl.Text = tostring(fps) .. ".0 FPS"
-					pingLbl.Text = tostring(ping) .. " ms"
+					pingLbl.Text = tostring(math.floor(LocalPlayer:GetNetworkPing() * 1000)) .. " ms"
 					for _, b in ipairs(bars) do
-						local h = math.clamp(math.floor((fps / 60) * 42) + math.random(-8, 8), 8, 44)
-						b.Size = UDim2.fromOffset(7, h)
+						b.Size = UDim2.fromOffset(7, math.clamp(math.floor((fps / 60) * 42) + math.random(-8, 8), 8, 44))
 					end
 				end
 			end)
@@ -1129,4 +1137,7 @@ function VoidHub:CreateWindow(cfg)
 	return WindowApi
 end
 
-return VoidHub
+-- توافق خلفي مع أي سكربت يستدعي VOID HUB
+getgenv().VoidHub = KZLibrary
+getgenv().KZLibrary = KZLibrary
+return KZLibrary
