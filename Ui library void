@@ -11,7 +11,7 @@ local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 local ParentGui = (gethui and gethui()) or (pcall(function() return game:GetService("CoreGui") end) and game:GetService("CoreGui")) or PlayerGui
 
 local VoidHub = {
-	Version = "2.0.0",
+	Version = "2.1.0",
 	Themes = {
 		VoidDark = {
 			Bg = Color3.fromRGB(11, 13, 18),
@@ -50,7 +50,129 @@ local VoidHub = {
 			Muted = Color3.fromRGB(176, 142, 153),
 		},
 	},
+	Icons = {
+		["accessibility"] = "rbxassetid://10709751939",
+		["activity"] = "rbxassetid://10709752035",
+		["alertcircle"] = "rbxassetid://10709752996",
+		["alerttriangle"] = "rbxassetid://10709753149",
+		["anchor"] = "rbxassetid://10709761530",
+		["award"] = "rbxassetid://10709769406",
+		["barchart"] = "rbxassetid://10709773755",
+		["bell"] = "rbxassetid://10709775704",
+		["bot"] = "rbxassetid://10709782230",
+		["box"] = "rbxassetid://10709782497",
+		["bug"] = "rbxassetid://10709782845",
+		["camera"] = "rbxassetid://10709789686",
+		["check"] = "rbxassetid://10709790644",
+		["checkcircle"] = "rbxassetid://10709790387",
+		["clock"] = "rbxassetid://10709805144",
+		["cloud"] = "rbxassetid://10709806740",
+		["code"] = "rbxassetid://10709810463",
+		["cog"] = "rbxassetid://10709810948",
+		["coins"] = "rbxassetid://10709811110",
+		["compass"] = "rbxassetid://10709811445",
+		["copy"] = "rbxassetid://10709812159",
+		["cpu"] = "rbxassetid://10709813383",
+		["crosshair"] = "rbxassetid://10709818534",
+		["crown"] = "rbxassetid://10709818626",
+		["database"] = "rbxassetid://10709818996",
+		["diamond"] = "rbxassetid://10709819149",
+		["download"] = "rbxassetid://10723344270",
+		["edit"] = "rbxassetid://10734883598",
+		["electricity"] = "rbxassetid://10723345749",
+		["eye"] = "rbxassetid://10723346959",
+		["eyeoff"] = "rbxassetid://10723346871",
+		["filter"] = "rbxassetid://10723375128",
+		["flag"] = "rbxassetid://10723375890",
+		["flame"] = "rbxassetid://10723376114",
+		["focus"] = "rbxassetid://10723377537",
+		["folder"] = "rbxassetid://10723387563",
+		["gamepad"] = "rbxassetid://10723395457",
+		["gamepad2"] = "rbxassetid://10723395215",
+		["gauge"] = "rbxassetid://10723395708",
+		["gem"] = "rbxassetid://10723396000",
+		["ghost"] = "rbxassetid://10723396107",
+		["globe"] = "rbxassetid://10723404337",
+		["hammer"] = "rbxassetid://10723405360",
+		["heart"] = "rbxassetid://10723406885",
+		["home"] = "rbxassetid://10723407389",
+		["info"] = "rbxassetid://10723415903",
+		["key"] = "rbxassetid://10723416652",
+		["keyboard"] = "rbxassetid://10723416765",
+		["layers"] = "rbxassetid://10723424505",
+		["layoutdashboard"] = "rbxassetid://10723424646",
+		["link"] = "rbxassetid://10723426722",
+		["list"] = "rbxassetid://10723433811",
+		["lock"] = "rbxassetid://10723434711",
+		["magnet"] = "rbxassetid://10723435069",
+		["map"] = "rbxassetid://10734886202",
+		["mappin"] = "rbxassetid://10734886004",
+		["maximize"] = "rbxassetid://10734886735",
+		["menu"] = "rbxassetid://10734887784",
+		["messagesquare"] = "rbxassetid://10734888228",
+		["minimize"] = "rbxassetid://10734895698",
+		["monitor"] = "rbxassetid://10734896881",
+		["moon"] = "rbxassetid://10734897102",
+		["move"] = "rbxassetid://10734900011",
+		["music"] = "rbxassetid://10734905958",
+		["navigation"] = "rbxassetid://10734906744",
+		["network"] = "rbxassetid://10734906975",
+		["package"] = "rbxassetid://10734909540",
+		["palette"] = "rbxassetid://10734910430",
+		["play"] = "rbxassetid://10734923549",
+		["plus"] = "rbxassetid://10734924532",
+		["power"] = "rbxassetid://10734930466",
+		["refreshcw"] = "rbxassetid://10734933222",
+		["rocket"] = "rbxassetid://10734934585",
+		["save"] = "rbxassetid://10734941499",
+		["search"] = "rbxassetid://10734943674",
+		["server"] = "rbxassetid://10734949856",
+		["settings"] = "rbxassetid://10734950309",
+		["settings2"] = "rbxassetid://10734950020",
+		["shield"] = "rbxassetid://10734951847",
+		["shieldcheck"] = "rbxassetid://10734951367",
+		["shoppingcart"] = "rbxassetid://10734952479",
+		["signal"] = "rbxassetid://10734961133",
+		["skull"] = "rbxassetid://10734962068",
+		["sliders"] = "rbxassetid://10734963400",
+		["smartphone"] = "rbxassetid://10734963940",
+		["star"] = "rbxassetid://10734966248",
+		["sun"] = "rbxassetid://10734974297",
+		["sword"] = "rbxassetid://10734975486",
+		["swords"] = "rbxassetid://10734975692",
+		["target"] = "rbxassetid://10734977012",
+		["terminal"] = "rbxassetid://10734982144",
+		["timer"] = "rbxassetid://10734984606",
+		["trash"] = "rbxassetid://10747362393",
+		["trophy"] = "rbxassetid://10747363809",
+		["unlock"] = "rbxassetid://10747366027",
+		["user"] = "rbxassetid://10747373176",
+		["users"] = "rbxassetid://10747373426",
+		["verified"] = "rbxassetid://10747374131",
+		["wallet"] = "rbxassetid://10747376205",
+		["wand"] = "rbxassetid://10747376565",
+		["wifi"] = "rbxassetid://10747382504",
+		["wrench"] = "rbxassetid://10747383470",
+		["x"] = "rbxassetid://10747384394",
+		["zoomin"] = "rbxassetid://10747384552",
+		["zoomout"] = "rbxassetid://10747384679",
+	},
 }
+
+function VoidHub:GetIcon(name)
+	if type(name) ~= "string" or name == "" then return nil end
+	if string.find(name, "rbxassetid://") then return name end
+	local clean = string.lower(name):gsub("lucide", ""):gsub("-", ""):gsub(" ", "")
+	if self.Icons[clean] then
+		return self.Icons[clean]
+	end
+	for k, v in pairs(self.Icons) do
+		if string.find(k, clean, 1, true) then
+			return v
+		end
+	end
+	return nil
+end
 
 local function Create(class, props, children)
 	local inst = Instance.new(class)
@@ -80,6 +202,26 @@ local function Tween(inst, props, time)
 	local t = TweenService:Create(inst, TweenInfo.new(time or 0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), props)
 	t:Play()
 	return t
+end
+
+-- حساب الحجم التلقائي الأنسب حسب الجهاز
+local function GetSmartScale()
+	local cam = workspace.CurrentCamera
+	local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+	local isTouch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local baseW, baseH = 780, 470
+	local maxRatioW = isTouch and 0.90 or 0.78
+	local maxRatioH = isTouch and 0.84 or 0.78
+
+	local sW = (vp.X * maxRatioW) / baseW
+	local sH = (vp.Y * maxRatioH) / baseH
+	local s = math.min(sW, sH)
+
+	if isTouch then
+		return math.clamp(s, 0.52, 0.95)
+	else
+		return math.clamp(s, 0.65, 1.08)
+	end
 end
 
 local function MakeDraggable(dragHandle, target)
@@ -137,7 +279,7 @@ function VoidHub:CreateWindow(cfg)
 
 	local NotifyHolder = Create("Frame", {
 		Name = "Notifications",
-		Size = UDim2.new(0, 300, 1, -24),
+		Size = UDim2.new(0, 290, 1, -24),
 		Position = UDim2.new(1, -18, 1, -12),
 		AnchorPoint = Vector2.new(1, 1),
 		BackgroundTransparency = 1,
@@ -229,33 +371,34 @@ function VoidHub:CreateWindow(cfg)
 		end)
 	end
 
-	-- زر عائم (نفس فكرة الشعار الجانبي في الصورة)
+	-- زر عائم للفتح والإغلاق
 	local ToggleBubble = Create("ImageButton", {
 		Name = "VoidBubble",
-		Size = UDim2.fromOffset(52, 52),
-		Position = UDim2.new(0, 22, 0.5, -26),
+		Size = UDim2.fromOffset(48, 48),
+		Position = UDim2.new(0, 18, 0.5, -24),
 		BackgroundColor3 = theme.Card,
 		AutoButtonColor = false,
 		Parent = ScreenGui,
 	})
-	Corner(ToggleBubble, 26)
+	Corner(ToggleBubble, 24)
 	Stroke(ToggleBubble, theme.Accent, 2)
 
 	Create("TextLabel", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBlack,
-		TextSize = 22,
+		TextSize = 20,
 		TextColor3 = theme.Text,
 		Text = "V",
 		Parent = ToggleBubble,
 	})
 
-	-- النافذة الرئيسية
+	-- النافذة الرئيسية (متمركزة بـ AnchorPoint عشان التحجيم يكون ناعم)
 	local Main = Create("Frame", {
 		Name = "MainWindow",
 		Size = UDim2.fromOffset(780, 470),
-		Position = UDim2.new(0.5, -390, 0.5, -235),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
 		BackgroundColor3 = theme.Bg,
 		ClipsDescendants = true,
 		Parent = ScreenGui,
@@ -263,9 +406,18 @@ function VoidHub:CreateWindow(cfg)
 	Corner(Main, 14)
 	Stroke(Main, theme.Stroke, 1.2)
 
-	local scale = Create("UIScale", { Scale = 1, Parent = Main })
+	local scale = Create("UIScale", { Scale = GetSmartScale(), Parent = Main })
 
-	-- الشريط العلوي (Mac-style dots + عنوان)
+	-- تحديث الحجم تلقائياً عند تغيير حجم الشاشة أو تدوير الجوال
+	local function ApplyResponsiveScale()
+		local target = GetSmartScale()
+		Tween(scale, { Scale = target }, 0.25)
+	end
+	if workspace.CurrentCamera then
+		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(ApplyResponsiveScale)
+	end
+
+	-- الشريط العلوي
 	local TopBar = Create("Frame", {
 		Size = UDim2.new(1, 0, 0, 42),
 		BackgroundColor3 = theme.Sidebar,
@@ -275,11 +427,13 @@ function VoidHub:CreateWindow(cfg)
 	MakeDraggable(TopBar, Main)
 	MakeDraggable(ToggleBubble)
 
+	local userZoomOffset = 0
 	local dots = {
 		{ Color = Color3.fromRGB(255, 95, 86), Pos = 14, Action = function() ScreenGui:Destroy() end },
 		{ Color = Color3.fromRGB(255, 189, 46), Pos = 34, Action = function() Main.Visible = false end },
 		{ Color = Color3.fromRGB(39, 201, 63), Pos = 54, Action = function()
-			scale.Scale = (scale.Scale == 1) and 1.08 or 1
+			userZoomOffset = (userZoomOffset == 0) and 0.08 or 0
+			Tween(scale, { Scale = math.clamp(GetSmartScale() + userZoomOffset, 0.5, 1.15) }, 0.2)
 		end },
 	}
 	for _, d in ipairs(dots) do
@@ -390,7 +544,7 @@ function VoidHub:CreateWindow(cfg)
 		BackgroundColor3 = theme.Card,
 		Font = Enum.Font.Gotham,
 		TextSize = 12,
-		PlaceholderText = "🔍 Search tabs...",
+		PlaceholderText = "Search tabs...",
 		PlaceholderColor3 = theme.Muted,
 		TextColor3 = theme.Text,
 		Text = "",
@@ -413,7 +567,6 @@ function VoidHub:CreateWindow(cfg)
 		Create("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
 
-	-- منطقة المحتوى
 	local ContentArea = Create("Frame", {
 		Size = UDim2.new(1, -205, 1, -42),
 		Position = UDim2.new(0, 205, 0, 42),
@@ -430,16 +583,19 @@ function VoidHub:CreateWindow(cfg)
 		if ActiveTab == tabObj then return end
 		for _, t in ipairs(Tabs) do
 			t.Page.Visible = false
-			t.Button.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
 			t.Button.BackgroundTransparency = 1
 			t.Label.TextColor3 = theme.Muted
 			t.LiveBadge.Visible = false
+			local ico = t.Button:FindFirstChild("TabIcon")
+			if ico then ico.ImageColor3 = theme.Muted end
 		end
 		tabObj.Page.Visible = true
 		tabObj.Button.BackgroundColor3 = theme.Card
 		tabObj.Button.BackgroundTransparency = 0
 		tabObj.Label.TextColor3 = theme.Text
 		tabObj.LiveBadge.Visible = true
+		local activeIco = tabObj.Button:FindFirstChild("TabIcon")
+		if activeIco then activeIco.ImageColor3 = theme.Accent end
 		ActiveTab = tabObj
 	end
 
@@ -474,21 +630,36 @@ function VoidHub:CreateWindow(cfg)
 		})
 		Corner(btn, 9)
 
+		local iconAsset = VoidHub:GetIcon(icon)
+		local hasIcon = iconAsset ~= nil
+
+		if hasIcon then
+			Create("ImageLabel", {
+				Name = "TabIcon",
+				Size = UDim2.fromOffset(16, 16),
+				Position = UDim2.new(0, 10, 0.5, -8),
+				BackgroundTransparency = 1,
+				Image = iconAsset,
+				ImageColor3 = theme.Muted,
+				Parent = btn,
+			})
+		end
+
 		local lbl = Create("TextLabel", {
-			Size = UDim2.new(1, -85, 1, 0),
-			Position = UDim2.new(0, 12, 0, 0),
+			Size = UDim2.new(1, hasIcon and -92 or -82, 1, 0),
+			Position = UDim2.new(0, hasIcon and 32 or 12, 0, 0),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.GothamMedium,
 			TextSize = 12,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextColor3 = theme.Muted,
-			Text = (icon and (icon .. "  ") or "") .. name,
+			Text = name,
 			Parent = btn,
 		})
 
 		local live = Create("TextLabel", {
 			Size = UDim2.fromOffset(44, 18),
-			Position = UDim2.new(1, -52, 0.5, -9),
+			Position = UDim2.new(1, -50, 0.5, -9),
 			BackgroundColor3 = Color3.fromRGB(20, 62, 36),
 			Font = Enum.Font.GothamBold,
 			TextSize = 9,
@@ -587,9 +758,7 @@ function VoidHub:CreateWindow(cfg)
 			Corner(action, 8)
 
 			action.MouseButton1Click:Connect(function()
-				if oCfg.Callback then
-					task.spawn(oCfg.Callback)
-				end
+				if oCfg.Callback then task.spawn(oCfg.Callback) end
 			end)
 		end
 
@@ -649,14 +818,10 @@ function VoidHub:CreateWindow(cfg)
 				state = val
 				Tween(pill, { BackgroundColor3 = state and theme.Accent or theme.Stroke }, 0.18)
 				Tween(knob, { Position = state and UDim2.new(1, -23, 0.5, -10) or UDim2.new(0, 3, 0.5, -10) }, 0.18)
-				if oCfg.Callback then
-					task.spawn(oCfg.Callback, state)
-				end
+				if oCfg.Callback then task.spawn(oCfg.Callback, state) end
 			end
 
-			pill.MouseButton1Click:Connect(function()
-				setState(not state)
-			end)
+			pill.MouseButton1Click:Connect(function() setState(not state) end)
 		end
 
 		function TabApi:AddSlider(oCfg)
@@ -720,9 +885,7 @@ function VoidHub:CreateWindow(cfg)
 				val = math.floor(minV + (maxV - minV) * pct)
 				fill.Size = UDim2.fromScale(pct, 1)
 				valLbl.Text = tostring(val)
-				if oCfg.Callback then
-					oCfg.Callback(val)
-				end
+				if oCfg.Callback then oCfg.Callback(val) end
 			end
 
 			track.InputBegan:Connect(function(input)
@@ -934,7 +1097,7 @@ function VoidHub:CreateWindow(cfg)
 				end)
 			end)
 
-			makeQuickBtn("💬  Copy Discord Invite", 144, function()
+			makeQuickBtn("Copy Discord Invite", 144, function()
 				if setclipboard and discordInvite ~= "" then
 					setclipboard(discordInvite)
 					WindowApi:Notify({ Title = "VOID HUB", Text = "تم نسخ رابط الديسكورد.", Type = "success" })
@@ -966,52 +1129,4 @@ function VoidHub:CreateWindow(cfg)
 	return WindowApi
 end
 
--- ==========================================
--- مثال تشغيل جاهز (تقدر تعدل عليه براحتك)
--- ==========================================
-local Win = VoidHub:CreateWindow({
-	Title = "VOID HUB",
-	SubTitle = "Private Edition",
-	Theme = "VoidDark",
-	Discord = "https://discord.gg/voidhub",
-})
-
-Win:AddGroupLabel("Modules")
-local Dash = Win:AddTab("Dashboard", "📊")
-Dash:AddDashboard()
-
-local Combat = Win:AddTab("Combat & Move", "⚡")
-Combat:AddSection("Movement")
-Combat:AddSlider({
-	Name = "WalkSpeed",
-	Min = 16,
-	Max = 120,
-	Default = 16,
-	Callback = function(v)
-		local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
-		if hum then hum.WalkSpeed = v end
-	end,
-})
-Combat:AddToggle({
-	Name = "High Jump",
-	Desc = "يرفع قوة القفزة بشكل ملحوظ",
-	Default = false,
-	Callback = function(state)
-		local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
-		if hum then
-			hum.UseJumpPower = true
-			hum.JumpPower = state and 95 or 50
-		end
-	end,
-})
-
-Win:AddGroupLabel("Preferences")
-local SystemTab = Win:AddTab("System & Theme", "🎨")
-SystemTab:AddButton({
-	Name = "Test Notification",
-	Desc = "اختبار نظام التنبيهات",
-	ActionText = "Notify",
-	Callback = function()
-		Win:Notify({ Title = "VOID HUB", Text = "كل شيء شغال بسلاسة.", Type = "success" })
-	end,
-})
+return VoidHub
