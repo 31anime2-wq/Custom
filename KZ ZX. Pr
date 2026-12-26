@@ -1,0 +1,4777 @@
+-- TEAM POWER Sovereign ULTRA v2.3 (Instant Floating Card Toggles + Synced Stat Buttons + Full Combat + VX7 Skins, K&H, Favorites, Most Searched & Most Used)
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local Lighting = game:GetService("Lighting")
+local HttpService = game:GetService("HttpService")
+local CoreGui = game:GetService("CoreGui")
+local TeleportService = game:GetService("TeleportService")
+local UserInputService = game:GetService("UserInputService")
+local InsertService = game:GetService("InsertService")
+local Stats = game:GetService("Stats")
+
+local LocalPlayer = Players.LocalPlayer
+local CurrentCamera = workspace.CurrentCamera
+
+shared.TEAM_POWER_Intro_Running = true
+
+local CORRECT_KEY = "team-power-3zz"
+local MAX_ATTEMPTS = 5
+
+local INTRO_SOUND = "rbxassetid://5829815715"
+local CLICK_SOUND = "rbxassetid://15675032796"
+local DOOR_SOUND = "rbxassetid://5829815715"
+local DISCORD_ICON = "rbxassetid://18505728201"
+local DISCORD_INVITE = "https://discord.gg/fa5SApBeU"
+local COMBAT_ICON = "rbxassetid://10709818534"
+local CAMERA_ICON = "rbxassetid://10709789686"
+
+local ICONS = {
+	["bomb"] = "rbxassetid://10709781460",
+	["camera"] = CAMERA_ICON,
+	["check"] = "rbxassetid://10709790644",
+	["combat"] = COMBAT_ICON,
+	["copy"] = "rbxassetid://10709812159",
+	["flag"] = "rbxassetid://10723375890",
+	["globe"] = "rbxassetid://10723404337",
+	["home"] = "rbxassetid://10723407389",
+	["key"] = "rbxassetid://10723416652",
+	["move"] = "rbxassetid://10734900011",
+	["refreshcw"] = "rbxassetid://10734933222",
+	["server"] = "rbxassetid://10734949856",
+	["shield"] = "rbxassetid://10734951847",
+	["skins"] = "rbxassetid://10734943448",
+	["x"] = "rbxassetid://10747384394",
+}
+
+local function getIcon(name)
+	if type(name) ~= "string" then return ICONS.home end
+	local k = name:lower():gsub("[%s_%-]", "")
+	return ICONS[k] or ICONS.home
+end
+
+local LOCALES = {
+	ar = {
+		pill = "TEAM POWER",
+		hubTag = "ALPINE CLASSIC • 4K GLASS",
+		verified = "ONLINE • LIVE",
+		opened = "تم فتح الداش بورد",
+		hidden = "تم إخفاء الداش بورد",
+		ready = "لوحة Dashboard جاهزة.",
+		dashboard = "Dashboard",
+		combat = "Combat",
+		skins = "Skins",
+		searchPlaceholder = "بحث...",
+		live = "LIVE",
+		activeTag = "ACTIVE",
+		gameLbl = "Game",
+		reconnect = "Reconnect Instance",
+		serverHop = "Server Hop",
+		copyDiscord = "Copy Discord Invite",
+		copied = "Invite copied!",
+		clipFail = "Clipboard unavailable",
+		rejoining = "Rejoining...",
+		hopping = "Finding another server...",
+		discordTitle = "انضم إلى ديسكورد Team POWER",
+		discordSub = "انسخ الرابط للدخول، وبعدها تفتح الواجهة مباشرة",
+		copyBtnText = "انسخ",
+		discordCopied = "تم النسخ! جاري فتح الواجهة...",
+		discordFallback = "تعذر النسخ، جاري فتح الواجهة...",
+	},
+	en = {
+		pill = "TEAM POWER",
+		hubTag = "ALPINE CLASSIC • 4K GLASS",
+		verified = "ONLINE • LIVE",
+		opened = "Dashboard Opened",
+		hidden = "Dashboard Hidden",
+		ready = "Dashboard ready.",
+		dashboard = "Dashboard",
+		combat = "Combat",
+		skins = "Skins",
+		searchPlaceholder = "Search tabs...",
+		live = "LIVE",
+		activeTag = "ACTIVE",
+		gameLbl = "Game",
+		reconnect = "Reconnect Instance",
+		serverHop = "Server Hop",
+		copyDiscord = "Copy Discord Invite",
+		copied = "Invite copied!",
+		clipFail = "Clipboard unavailable",
+		rejoining = "Rejoining...",
+		hopping = "Finding another server...",
+		discordTitle = "Join Team POWER Discord",
+		discordSub = "Copy the invite link to launch the Hub right after",
+		copyBtnText = "Copy",
+		discordCopied = "Copied! Launching Hub...",
+		discordFallback = "Clipboard unavailable, launching Hub...",
+	},
+}
+
+local THEME = {
+	GoldCore = Color3.fromRGB(228, 192, 112),
+	GoldLight = Color3.fromRGB(252, 245, 224),
+	GoldDark = Color3.fromRGB(84, 65, 34),
+	Obsidian = Color3.fromRGB(10, 10, 13),
+	CardBg = Color3.fromRGB(20, 21, 26),
+	Surface = Color3.fromRGB(14, 15, 19),
+	SurfaceHi = Color3.fromRGB(42, 37, 29),
+	Input = Color3.fromRGB(25, 24, 22),
+	Stroke = Color3.fromRGB(214, 180, 104),
+	Discord = Color3.fromRGB(88, 101, 242),
+	ArmorDark = Color3.fromRGB(26, 25, 24),
+	ArmorGold = Color3.fromRGB(220, 185, 104),
+	CoreNeon = Color3.fromRGB(250, 242, 214),
+	Text = Color3.fromRGB(250, 247, 240),
+	Muted = Color3.fromRGB(172, 166, 154),
+	Error = Color3.fromRGB(224, 92, 86),
+	Success = Color3.fromRGB(34, 197, 94),
+	Crimson = Color3.fromRGB(220, 38, 38),
+	CrimsonLight = Color3.fromRGB(254, 202, 202),
+	BlackZone = Color3.fromRGB(12, 12, 14),
+	BlackZoneLight = Color3.fromRGB(220, 224, 232),
+}
+
+-- =================== VX7 SKINS DATA & ENGINE ===================
+local VX7_SKINS = {
+	{name = "FF_071",         sub = "Roblox Avatar",          username = "FF_071"},
+	{name = "TLLWP",          sub = "Roblox Avatar",          username = "TLLWP"},
+	{name = "7373u335",       sub = "Roblox Avatar",          username = "7373u335"},
+	{name = "vaoo",           sub = "Roblox Avatar",          username = "vaoo"},
+	{name = "Spy388",         sub = "Roblox Avatar",          username = "Spy388"},
+	{name = "xk8sq",          sub = "Roblox Avatar",          username = "xk8sq"},
+	{name = "k8sq",           sub = "Roblox Avatar",          username = "k8sq"},
+	{name = "ZXCFFWX",        sub = "Roblox Avatar",          username = "ZXCFFWX"},
+	{name = "UB1ER",          sub = "Roblox Avatar",          username = "UB1ER"},
+	{name = "ASOOXLI",        sub = "Roblox Avatar",          username = "ASOOXLI"},
+	{name = "builderman",     sub = "Roblox Avatar",          username = "builderman"},
+	{name = "roblox",         sub = "Roblox Avatar",          username = "roblox"},
+	{name = "Shedletsky",     sub = "Roblox Avatar",          username = "Shedletsky"},
+	{name = "Linkmon99",      sub = "Roblox Avatar",          username = "Linkmon99"},
+	{name = "Telamon",        sub = "Roblox Avatar",          username = "Telamon"},
+	{name = "fraolla20",      sub = "Roblox Avatar",          username = "fraolla20"},
+	{name = "Sweet02026",     sub = "Roblox Avatar",          username = "Sweet02026"},
+	{name = "shayq_SAQ",      sub = "Roblox Avatar",          username = "shayq_SAQ"},
+	{name = "Fnem49",         sub = "Roblox Avatar",          username = "Fnem49"},
+	{name = "wxllmm2",        sub = "Roblox Avatar",          username = "wxllmm2"},
+	{name = "StqbMM2",        sub = "Roblox Avatar",          username = "StqbMM2"},
+	{name = "LegitMoonz",     sub = "Roblox Avatar",          username = "LegitMoonz"},
+	{name = "2freya",         sub = "Roblox Avatar",          username = "2freya"},
+	{name = "xpok3z",         sub = "Roblox Avatar",          username = "xpok3z"},
+	{name = "sway14k",        sub = "Roblox Avatar",          username = "sway14k"},
+	{name = "jandel",         sub = "Roblox Avatar",          username = "jandel"},
+	{name = "Ashley_Graham6", sub = "Roblox Avatar",          username = "Ashley_Graham6"},
+	{name = "mayasara_2025",  sub = "Roblox Avatar",          username = "mayasara_2025"},
+	{name = "0itter",         sub = "Roblox Avatar",          username = "0itter"},
+	{name = "X4lfv",          sub = "Roblox Avatar",          username = "X4lfv"},
+	{name = "68lfo",          sub = "Roblox Avatar",          username = "68lfo"},
+
+	{name = "ALIEN",          sub = "Local outfit",           asset = 10997283529},
+	{name = "OUTFIT 1",       sub = "Local outfit",           asset = 125157548394108},
+	{name = "OUTFIT 2",       sub = "Local outfit",           asset = 136644276218918},
+	{name = "OUTFIT 6",       sub = "Headless",               asset = 91274263831244},
+	{name = "VX7",            sub = "Signature outfit",       asset = 76479271580913},
+	{name = "NEW SKIN",       sub = "Invisible legs - visual",asset = 82277826177074},
+}
+
+local VX7_SKIN_ASSETS = {
+	[32] = {ids = {135296002070804, 97875527870836, 16072291686, 135610651695612}},
+	[33] = {ids = {15592661894, 5550364408, 6312623103, 117643913811336}},
+	[34] = {ids = {138754481686105, 83972993348410, 75902648004142, 346678359}},
+	[35] = {ids = {84919411340444, 18852198255, 9843097284, 123913269946783, 72864103625783}},
+	[36] = {ids = {111835011450307, 105131101388933, 89792283174629, 138489178542039}},
+	[37] = {ids = {104705732583473, 1145116885, 9843097284, 15046427166, 128823533211252}},
+}
+
+-- =================== VX7 KORBLOX & HEADLESS STATE ===================
+local KHState = {
+	korblox = false,
+	headless = false,
+	savedProps = {},
+	charConn = nil,
+	onChanged = nil,
+}
+
+local function khSaveOnce(inst, propsTable)
+	if not KHState.savedProps[inst] then
+		KHState.savedProps[inst] = propsTable
+	end
+end
+
+local function clearKorbloxRig(char)
+	if not char then return end
+	local rightLeg = char:FindFirstChild("Right Leg")
+	if rightLeg and rightLeg:IsA("BasePart") then
+		for _, m in ipairs(rightLeg:GetChildren()) do
+			if m:GetAttribute("VX7_KorbloxMesh") then
+				pcall(function() m:Destroy() end)
+			end
+		end
+	end
+	for _, name in ipairs({ "Right Leg", "RightFoot", "RightLowerLeg", "RightUpperLeg" }) do
+		local part = char:FindFirstChild(name)
+		if part and part:IsA("BasePart") then
+			local saved = KHState.savedProps[part]
+			if saved then
+				if saved.Transparency ~= nil then part.Transparency = saved.Transparency end
+				if saved.LocalTransparencyModifier ~= nil then part.LocalTransparencyModifier = saved.LocalTransparencyModifier end
+				if saved.MeshId ~= nil and part:IsA("MeshPart") then
+					pcall(function() part.MeshId = saved.MeshId end)
+				end
+				if saved.TextureID ~= nil and part:IsA("MeshPart") then
+					pcall(function() part.TextureID = saved.TextureID end)
+				end
+				KHState.savedProps[part] = nil
+			end
+		end
+	end
+end
+
+local function applyKorbloxR6(char)
+	local rightLeg = char:WaitForChild("Right Leg", 5)
+	if rightLeg and rightLeg:IsA("BasePart") then
+		local mesh = rightLeg:FindFirstChildOfClass("SpecialMesh")
+		if not mesh then
+			mesh = Instance.new("SpecialMesh")
+			mesh:SetAttribute("VX7_KorbloxMesh", true)
+			mesh.Parent = rightLeg
+		end
+		mesh.MeshId = "rbxassetid://902942096"
+		mesh.TextureId = "rbxassetid://902843398"
+		mesh.MeshType = Enum.MeshType.FileMesh
+		mesh.Offset = Vector3.new(0, 0.65, 0)
+	end
+end
+
+local function applyKorbloxR15(char)
+	local foot = char:WaitForChild("RightFoot", 5)
+	local lower = char:WaitForChild("RightLowerLeg", 5)
+	local upper = char:WaitForChild("RightUpperLeg", 5)
+	if foot and foot:IsA("BasePart") then
+		khSaveOnce(foot, { Transparency = foot.Transparency, MeshId = foot:IsA("MeshPart") and foot.MeshId or nil })
+		pcall(function() foot.MeshId = "rbxassetid://902942089" end)
+		foot.Transparency = 1
+	end
+	if lower and lower:IsA("BasePart") then
+		khSaveOnce(lower, { Transparency = lower.Transparency, MeshId = lower:IsA("MeshPart") and lower.MeshId or nil })
+		pcall(function() lower.MeshId = "rbxassetid://902942093" end)
+		lower.Transparency = 1
+	end
+	if upper and upper:IsA("BasePart") then
+		khSaveOnce(upper, {
+			Transparency = upper.Transparency,
+			MeshId = upper:IsA("MeshPart") and upper.MeshId or nil,
+			TextureID = upper:IsA("MeshPart") and upper.TextureID or nil,
+		})
+		pcall(function() upper.MeshId = "rbxassetid://902942096" end)
+		pcall(function() upper.TextureID = "rbxassetid://902843398" end)
+	end
+end
+
+local function applyKorblox(char)
+	if not char then return end
+	local humanoid = char:FindFirstChildOfClass("Humanoid")
+	if humanoid and humanoid.RigType == Enum.HumanoidRigType.R15 then
+		applyKorbloxR15(char)
+	else
+		applyKorbloxR6(char)
+	end
+end
+
+local function setPartHidden(part, hidden)
+	if not part or not part:IsA("BasePart") then return end
+	if hidden then
+		khSaveOnce(part, {
+			Transparency = part.Transparency,
+			LocalTransparencyModifier = part.LocalTransparencyModifier,
+		})
+		part.Transparency = 1
+		part.LocalTransparencyModifier = 1
+	else
+		local saved = KHState.savedProps[part]
+		if saved then
+			part.Transparency = saved.Transparency or 0
+			part.LocalTransparencyModifier = saved.LocalTransparencyModifier or 0
+			KHState.savedProps[part] = nil
+		else
+			part.Transparency = 0
+			part.LocalTransparencyModifier = 0
+		end
+	end
+end
+
+local function applyKHFeaturesToChar(char)
+	if not char then return end
+	local head = char:FindFirstChild("Head")
+	if head then
+		setPartHidden(head, KHState.headless)
+		for _, d in ipairs(head:GetDescendants()) do
+			if d:IsA("Decal") or d:IsA("Texture") then
+				if KHState.headless then
+					khSaveOnce(d, { Transparency = d.Transparency })
+					d.Transparency = 1
+				else
+					local saved = KHState.savedProps[d]
+					if saved then
+						d.Transparency = saved.Transparency or 0
+						KHState.savedProps[d] = nil
+					else
+						d.Transparency = 0
+					end
+				end
+			end
+		end
+	end
+	for _, acc in ipairs(char:GetChildren()) do
+		if acc:IsA("Accessory") and acc.AccessoryType == Enum.AccessoryType.Hat then
+			local handle = acc:FindFirstChild("Handle")
+			if handle and handle:IsA("BasePart") then
+				setPartHidden(handle, KHState.headless)
+			end
+		end
+	end
+	if KHState.korblox then
+		applyKorblox(char)
+	else
+		clearKorbloxRig(char)
+	end
+end
+
+local function syncKHCharLoop()
+	if KHState.charConn then
+		KHState.charConn:Disconnect()
+		KHState.charConn = nil
+	end
+	if not KHState.korblox and not KHState.headless then return end
+	if LocalPlayer.Character then
+		applyKHFeaturesToChar(LocalPlayer.Character)
+	end
+	KHState.charConn = LocalPlayer.CharacterAdded:Connect(function(newChar)
+		task.wait(0.15)
+		if KHState.korblox or KHState.headless then
+			applyKHFeaturesToChar(newChar)
+		end
+	end)
+end
+
+-- =================== SKINS STATE & TRACKING ===================
+local SkinState = {
+	active = false,
+	selectedKey = nil,
+	selectedEntry = nil,
+	visualParts = {},
+	charConn = nil,
+	generation = 0,
+	userCache = {},
+	favorites = {},
+	searchCounts = {},
+	useCounts = {},
+	onStateChanged = nil,
+}
+
+local function bumpSkinGen()
+	SkinState.generation += 1
+	return SkinState.generation
+end
+
+local function trackSkinInst(inst, trackVisual)
+	if trackVisual ~= false and inst then
+		table.insert(SkinState.visualParts, inst)
+	end
+	return inst
+end
+
+local function clearSkinVisualInstances()
+	for _, c in ipairs(SkinState.visualParts) do
+		pcall(function() c:Destroy() end)
+	end
+	SkinState.visualParts = {}
+end
+
+local function resetSkinVisuals()
+	clearSkinVisualInstances()
+	if SkinState.charConn then
+		SkinState.charConn:Disconnect()
+		SkinState.charConn = nil
+	end
+end
+
+local function hideWearables(char, keepDecals)
+	for _, c in ipairs(char:GetChildren()) do
+		if c:IsA("Accessory") or c:IsA("Shirt") or c:IsA("Pants")
+			or c:IsA("ShirtGraphic") or c:IsA("CharacterMesh") then
+			c:Destroy()
+		end
+	end
+	if not keepDecals then
+		for _, c in ipairs(char:GetDescendants()) do
+			if c:IsA("Decal") or c:IsA("Texture") then
+				c:Destroy()
+			end
+		end
+	end
+end
+
+local function getSkinObjects(assetId)
+	local ok, objs = pcall(function()
+		return game:GetObjects("rbxassetid://" .. tostring(assetId))
+	end)
+	if ok and objs and #objs > 0 then return objs end
+	local ok2, model = pcall(function() return InsertService:LoadAsset(assetId) end)
+	if ok2 and model then return {model} end
+	return nil
+end
+
+local function findCharAttachment(char, name)
+	for _, o in ipairs(char:GetDescendants()) do
+		if o:IsA("Attachment") and o.Name == name
+			and not o:FindFirstAncestorWhichIsA("Accessory") then
+			return o
+		end
+	end
+end
+
+local function attachSkinAccessory(acc, char, root, trackVisual)
+	local handle = acc:FindFirstChild("Handle") or acc:FindFirstChildWhichIsA("BasePart", true)
+	if not handle then return false end
+
+	for _, o in ipairs(acc:GetDescendants()) do
+		if o:IsA("BasePart") then
+			o.Anchored = false
+			o.CanCollide = false
+			o.CanTouch = false
+			o.CanQuery = false
+			o.Massless = true
+		end
+	end
+
+	acc.Parent = char
+
+	local srcAtt, targetPart
+	for _, c in ipairs(handle:GetChildren()) do
+		if c:IsA("Attachment") and findCharAttachment(char, c.Name) then
+			srcAtt = c
+			break
+		end
+	end
+
+	if srcAtt then
+		local tAtt = findCharAttachment(char, srcAtt.Name)
+		if tAtt and tAtt.Parent and tAtt.Parent:IsA("BasePart") then
+			targetPart = tAtt.Parent
+			handle.CFrame = tAtt.WorldCFrame * srcAtt.CFrame:Inverse()
+		end
+	end
+	if not targetPart then
+		targetPart = char:FindFirstChild("LowerTorso")
+			or char:FindFirstChild("Torso")
+			or char:FindFirstChild("UpperTorso")
+			or root
+		if targetPart then
+			handle.CFrame = targetPart.CFrame
+		end
+	end
+
+	if targetPart then
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = targetPart
+		weld.Part1 = handle
+		weld.Parent = handle
+	end
+
+	for _, q in ipairs(acc:GetDescendants()) do
+		if q:IsA("BasePart") and q ~= handle then
+			q.CanCollide = false
+			q.CanTouch = false
+			q.CanQuery = false
+			q.Massless = true
+			local z = Instance.new("WeldConstraint")
+			z.Part0 = q
+			z.Part1 = handle
+			z.Parent = q
+		end
+	end
+
+	trackSkinInst(acc, trackVisual)
+	return true
+end
+
+local function fetchUserAvatarData(username)
+	local key = string.lower(username)
+	if SkinState.userCache[key] then
+		return SkinState.userCache[key]
+	end
+
+	local okId, userId = pcall(function()
+		return Players:GetUserIdFromNameAsync(username)
+	end)
+	if not okId or not userId then
+		return nil, "User not found"
+	end
+
+	local okDesc, desc = pcall(function()
+		return Players:GetHumanoidDescriptionFromUserIdAsync(userId)
+	end)
+	if not okDesc or not desc then
+		return nil, "Failed to load avatar"
+	end
+
+	local data = {
+		userId = userId,
+		desc = desc,
+		username = username,
+	}
+	SkinState.userCache[key] = data
+	return data
+end
+
+local function applyDescriptionRigToCharacter(char, desc, trackVisual)
+	local humanoid = char:FindFirstChildOfClass("Humanoid")
+	if not humanoid or not desc then return false end
+
+	local rigType = (humanoid.RigType == Enum.HumanoidRigType.R15)
+		and Enum.HumanoidRigType.R15
+		or Enum.HumanoidRigType.R6
+
+	local okRig, rig = pcall(function()
+		return Players:CreateHumanoidModelFromDescriptionAsync(desc, rigType)
+	end)
+	if not okRig or not rig then
+		pcall(function() humanoid:ApplyDescription(desc) end)
+		return false
+	end
+
+	hideWearables(char, true)
+
+	local bp = {
+		Head = char:FindFirstChild("Head"),
+		Torso = char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso"),
+		["Left Arm"] = char:FindFirstChild("Left Arm") or char:FindFirstChild("LeftUpperArm"),
+		["Right Arm"] = char:FindFirstChild("Right Arm") or char:FindFirstChild("RightUpperArm"),
+		["Left Leg"] = char:FindFirstChild("Left Leg") or char:FindFirstChild("LeftUpperLeg"),
+		["Right Leg"] = char:FindFirstChild("Right Leg") or char:FindFirstChild("RightUpperLeg"),
+	}
+
+	for _, v in ipairs(rig:GetChildren()) do
+		if v:IsA("Accessory") then
+			local a = v:Clone()
+			local x = a:FindFirstChild("Handle")
+			if x and x:IsA("BasePart") then
+				x.Anchored = false
+				x.CanCollide = false
+				x.CanTouch = false
+				x.CanQuery = false
+				x.Massless = true
+
+				local at = x:FindFirstChildWhichIsA("Attachment")
+				local b = at and char:FindFirstChild(at.Name, true)
+				local part = (b and b.Parent and b.Parent:IsA("BasePart")) and b.Parent or bp.Head or bp.Torso
+
+				if part then
+					if b and b.Parent:IsA("BasePart") and at then
+						x.CFrame = b.WorldCFrame * at.CFrame:Inverse()
+					elseif at then
+						x.CFrame = part.CFrame * CFrame.new(at.Position)
+					else
+						x.CFrame = part.CFrame
+					end
+
+					local w = Instance.new("WeldConstraint")
+					w.Part0 = x
+					w.Part1 = part
+					w.Parent = x
+				end
+
+				for _, q in ipairs(a:GetDescendants()) do
+					if q:IsA("BasePart") and q ~= x then
+						q.CanCollide = false
+						q.CanTouch = false
+						q.CanQuery = false
+						q.Massless = true
+						local z = Instance.new("WeldConstraint")
+						z.Part0 = q
+						z.Part1 = x
+						z.Parent = q
+					end
+				end
+
+				a.Parent = char
+				trackSkinInst(a, trackVisual)
+			end
+		elseif v:IsA("Shirt") or v:IsA("Pants") or v:IsA("ShirtGraphic")
+			or v:IsA("BodyColors") or v:IsA("CharacterMesh") then
+			local c = v:Clone()
+			c.Parent = char
+			trackSkinInst(c, trackVisual)
+		end
+	end
+
+	local partNames = (rigType == Enum.HumanoidRigType.R15)
+		and {
+			"Head", "UpperTorso", "LowerTorso",
+			"LeftUpperArm", "LeftLowerArm", "LeftHand",
+			"RightUpperArm", "RightLowerArm", "RightHand",
+			"LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
+			"RightUpperLeg", "RightLowerLeg", "RightFoot",
+		}
+		or { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }
+
+	for _, n in ipairs(partNames) do
+		local a, b = rig:FindFirstChild(n), char:FindFirstChild(n)
+		if a and b and a:IsA("BasePart") and b:IsA("BasePart") then
+			b.Color = a.Color
+			b.Material = a.Material
+		end
+	end
+
+	local th, mh = rig:FindFirstChild("Head"), char:FindFirstChild("Head")
+	if th and mh then
+		for _, v in ipairs(mh:GetChildren()) do
+			if v:IsA("SpecialMesh") or v:IsA("Mesh") then
+				v:Destroy()
+			end
+		end
+		for _, v in ipairs(th:GetChildren()) do
+			if v:IsA("SpecialMesh") or v:IsA("Mesh") then
+				local m = v:Clone()
+				m.Parent = mh
+				trackSkinInst(m, trackVisual)
+			end
+		end
+		local f = th:FindFirstChild("face")
+		local of = mh:FindFirstChild("face")
+		if f and f:IsA("Decal") then
+			if of and of:IsA("Decal") then
+				of.Texture = f.Texture
+			else
+				local fc = f:Clone()
+				fc.Parent = mh
+				trackSkinInst(fc, trackVisual)
+			end
+		end
+	end
+
+	rig:Destroy()
+	return true
+end
+
+local function applyOutfitToRig(char, entry, trackVisual)
+	if not char or not entry then return end
+	local root = char:FindFirstChild("HumanoidRootPart")
+
+	if entry.username then
+		local data = fetchUserAvatarData(entry.username)
+		if data and data.desc then
+			applyDescriptionRigToCharacter(char, data.desc, trackVisual)
+		end
+		return
+	end
+
+	local outfitIndex = entry.index
+	local data = outfitIndex and VX7_SKIN_ASSETS[outfitIndex]
+	if not data or not root then return end
+
+	hideWearables(char, false)
+
+	for _, id in ipairs(data.ids) do
+		local objs = getSkinObjects(id)
+		if objs then
+			for _, obj in ipairs(objs) do
+				if obj:IsA("Accessory") or obj:IsA("Accoutrement") then
+					attachSkinAccessory(obj, char, root, trackVisual)
+				else
+					for _, sub in ipairs(obj:GetDescendants()) do
+						if sub:IsA("Accessory") or sub:IsA("Accoutrement") then
+							attachSkinAccessory(sub:Clone(), char, root, trackVisual)
+						end
+						if sub:IsA("Shirt") or sub:IsA("Pants") or sub:IsA("ShirtGraphic") then
+							for _, existing in ipairs(char:GetChildren()) do
+								if existing.ClassName == sub.ClassName then existing:Destroy() end
+							end
+							local c = sub:Clone()
+							c.Parent = char
+							trackSkinInst(c, trackVisual)
+						end
+					end
+					pcall(function() obj:Destroy() end)
+				end
+			end
+		end
+	end
+end
+
+local function stopSkin()
+	bumpSkinGen()
+	SkinState.active = false
+	SkinState.selectedKey = nil
+	SkinState.selectedEntry = nil
+	resetSkinVisuals()
+	if SkinState.onStateChanged then SkinState.onStateChanged() end
+end
+
+local function applySkinEntry(key, entry, isRespawnSync)
+	bumpSkinGen()
+	clearSkinVisualInstances()
+	if SkinState.charConn then
+		SkinState.charConn:Disconnect()
+		SkinState.charConn = nil
+	end
+
+	SkinState.active = true
+	SkinState.selectedKey = key
+	SkinState.selectedEntry = entry
+	if not isRespawnSync then
+		SkinState.useCounts[key] = (SkinState.useCounts[key] or 0) + 1
+	end
+	if SkinState.onStateChanged then SkinState.onStateChanged() end
+
+	local function applyToChar(targetChar, delaySec, fromRespawn)
+		local gen = SkinState.generation
+		task.spawn(function()
+			if delaySec and delaySec > 0 then
+				task.wait(delaySec)
+			end
+			if not SkinState.active or SkinState.selectedKey ~= key or gen ~= SkinState.generation then
+				return
+			end
+			if not targetChar or not targetChar.Parent then
+				targetChar = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+			end
+			targetChar:WaitForChild("Humanoid", 10)
+			targetChar:WaitForChild("HumanoidRootPart", 10)
+			if not SkinState.active or SkinState.selectedKey ~= key or gen ~= SkinState.generation then
+				return
+			end
+			applyOutfitToRig(targetChar, entry, true)
+			if fromRespawn then
+				SkinState.useCounts[key] = (SkinState.useCounts[key] or 0) + 1
+				if SkinState.onStateChanged then SkinState.onStateChanged() end
+			end
+		end)
+	end
+
+	if LocalPlayer.Character then
+		applyToChar(LocalPlayer.Character, 0, false)
+	end
+
+	SkinState.charConn = LocalPlayer.CharacterAdded:Connect(function(newChar)
+		if not SkinState.active or SkinState.selectedKey ~= key then
+			return
+		end
+		clearSkinVisualInstances()
+		applyToChar(newChar, 0.15, true)
+	end)
+end
+
+local function createSkinPreviewRig(entry)
+	local rigType = Enum.HumanoidRigType.R15
+	if LocalPlayer.Character then
+		local h = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+		if h then rigType = h.RigType end
+	end
+
+	if entry.username then
+		local data = fetchUserAvatarData(entry.username)
+		if data and data.desc then
+			local ok, rig = pcall(function()
+				return Players:CreateHumanoidModelFromDescription(data.desc, rigType)
+			end)
+			if ok and rig then
+				return rig
+			end
+		end
+	end
+
+	local ok, rig = pcall(function()
+		return Players:CreateHumanoidModelFromDescription(
+			Instance.new("HumanoidDescription"),
+			rigType
+		)
+	end)
+	if ok and rig then
+		return rig
+	end
+	return nil
+end
+
+local function populateSkinViewportThumbnail(viewport, entry, loadingLbl, orbitTargets, orbitOffset)
+	local world = Instance.new("WorldModel")
+	world.Parent = viewport
+
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 38
+	cam.Parent = viewport
+	viewport.CurrentCamera = cam
+
+	task.spawn(function()
+		local rig = createSkinPreviewRig(entry)
+		if not rig or not viewport.Parent then
+			if loadingLbl then loadingLbl.Text = "N/A" end
+			return
+		end
+
+		for _, p in ipairs(rig:GetDescendants()) do
+			if p:IsA("BasePart") then
+				p.Anchored = false
+				p.CanCollide = false
+			end
+		end
+
+		local root = rig:FindFirstChild("HumanoidRootPart")
+		if root then
+			root.Anchored = true
+			rig:PivotTo(CFrame.new(0, 0, 0))
+		end
+
+		rig.Parent = world
+		if not entry.username then
+			applyOutfitToRig(rig, entry, false)
+		end
+
+		local okBox, cf, size = pcall(function()
+			return rig:GetBoundingBox()
+		end)
+
+		local center = (okBox and cf and cf.Position) or (root and root.Position) or Vector3.new(0, 0, 0)
+		local maxDim = (okBox and size and math.max(size.Y, size.X * 1.15, 5.2)) or 5.5
+		local dist = (maxDim * 0.5 / math.tan(math.rad(cam.FieldOfView * 0.5))) * 1.25
+
+		cam.CFrame = CFrame.lookAt(center + Vector3.new(0, dist * 0.08, -dist), center)
+
+		table.insert(orbitTargets, {
+			cam = cam,
+			center = center,
+			dist = dist,
+			offset = orbitOffset or 0,
+		})
+
+		if loadingLbl and loadingLbl.Parent then
+			loadingLbl:Destroy()
+		end
+	end)
+end
+
+-- =================== HELPERS ===================
+local createdModels = {}
+local createdEffects = {}
+
+local function uid()
+	local ok, id = pcall(function() return HttpService:GenerateGUID(false) end)
+	return ok and id or tostring(math.random(100000, 999999))
+end
+
+local function tween(obj, dur, props, style, dir)
+	if not obj then return nil end
+	local ok, anim = pcall(function()
+		return TweenService:Create(obj, TweenInfo.new(dur, style or Enum.EasingStyle.Quint, dir or Enum.EasingDirection.Out), props)
+	end)
+	if ok and anim then anim:Play() return anim end
+	return nil
+end
+
+local function playSfx(id, vol, delaySec, pitch)
+	if not id or id == "" then return end
+	task.delay(delaySec or 0, function()
+		pcall(function()
+			local s = Instance.new("Sound")
+			s.SoundId = id
+			s.Volume = vol or 1
+			s.PlaybackSpeed = pitch or 1
+			s.Parent = SoundService
+			s:Play()
+			s.Ended:Connect(function() s:Destroy() end)
+		end)
+	end)
+end
+
+local function pressAnim(obj, downScale)
+	playSfx(CLICK_SOUND, 1, 0, 1.05)
+	local scale = obj:FindFirstChildOfClass("UIScale")
+	if not scale then
+		scale = Instance.new("UIScale")
+		scale.Parent = obj
+	end
+	local tDown = tween(scale, 0.06, { Scale = downScale or 0.94 }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	if tDown then
+		tDown.Completed:Connect(function()
+			tween(scale, 0.16, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		end)
+	end
+end
+
+local function bindClick(button, callback)
+	local firedAt = 0
+	local function trigger()
+		local now = os.clock()
+		if now - firedAt < 0.06 then return end
+		firedAt = now
+		callback()
+	end
+	button.MouseButton1Click:Connect(trigger)
+	button.Activated:Connect(trigger)
+end
+
+local function makeCleanDraggable(target, handle)
+	local dragging, activeInput, dragStart, startPos = false, nil, nil, nil
+	handle.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			activeInput = input
+			dragStart = input.Position
+			startPos = target.Position
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and input == activeInput and dragStart and startPos then
+			local d = input.Position - dragStart
+			if d.Magnitude > 4 then
+				target.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+			end
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input == activeInput then
+			dragging = false
+			activeInput = nil
+		end
+	end)
+end
+
+local function addRoyalSpinStroke(targetFrame, thickness, speed, reverse, accentColor)
+	local stroke = Instance.new("UIStroke")
+	stroke.Thickness = thickness or 2.4
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.LineJoinMode = Enum.LineJoinMode.Round
+	stroke.Color = Color3.new(1, 1, 1)
+	stroke.Parent = targetFrame
+
+	local mainCol = accentColor or Color3.fromRGB(224, 186, 98)
+	local lightCol = accentColor and THEME.BlackZoneLight or Color3.fromRGB(252, 242, 206)
+	local grad = Instance.new("UIGradient", stroke)
+	grad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0.00, lightCol),
+		ColorSequenceKeypoint.new(0.22, mainCol),
+		ColorSequenceKeypoint.new(0.48, Color3.fromRGB(255, 255, 255)),
+		ColorSequenceKeypoint.new(0.72, Color3.fromRGB(32, 30, 26)),
+		ColorSequenceKeypoint.new(0.90, mainCol),
+		ColorSequenceKeypoint.new(1.00, lightCol),
+	})
+
+	task.spawn(function()
+		local rot = 0
+		local dir = reverse and -1 or 1
+		while stroke and stroke.Parent do
+			rot = (rot + (speed or 2.8) * dir) % 360
+			grad.Rotation = rot
+			RunService.RenderStepped:Wait()
+		end
+	end)
+	return stroke
+end
+
+local function addHeavyGlass4K(targetFrame, interval, angle, zIdx, tintColor)
+	local holder = Instance.new("Frame", targetFrame)
+	holder.Name = "Glass4KLayer"
+	holder.Size = UDim2.fromScale(1, 1)
+	holder.BackgroundTransparency = 1
+	holder.ClipsDescendants = true
+	holder.Active = false
+	holder.ZIndex = zIdx or 1
+
+	local sheenA = Instance.new("Frame", holder)
+	sheenA.Size = UDim2.new(0.38, 0, 2.5, 0)
+	sheenA.Position = UDim2.new(-0.75, 0, -0.75, 0)
+	sheenA.Rotation = angle or 24
+	sheenA.BackgroundColor3 = tintColor or THEME.GoldLight
+	sheenA.BackgroundTransparency = 0.85
+	sheenA.BorderSizePixel = 0
+	sheenA.Active = false
+	sheenA.ZIndex = zIdx or 1
+
+	local gradA = Instance.new("UIGradient", sheenA)
+	gradA.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.3, 0.72),
+		NumberSequenceKeypoint.new(0.5, 0.22),
+		NumberSequenceKeypoint.new(0.7, 0.72),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+
+	local rim = Instance.new("Frame", holder)
+	rim.Size = UDim2.new(1, -6, 0, 2)
+	rim.Position = UDim2.fromOffset(3, 1)
+	rim.BackgroundColor3 = tintColor or Color3.new(1, 1, 1)
+	rim.BackgroundTransparency = 0.55
+	rim.BorderSizePixel = 0
+	rim.Active = false
+	rim.ZIndex = zIdx or 1
+
+	task.spawn(function()
+		while sheenA and sheenA.Parent do
+			sheenA.Position = UDim2.new(-0.75, 0, -0.75, 0)
+			local t = tween(sheenA, 1.25, { Position = UDim2.new(1.6, 0, -0.75, 0) }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+			if t then t.Completed:Wait() end
+			task.wait(interval or 2.1)
+		end
+	end)
+end
+
+local function startFloatingSparks(parentFrame, count, zIdx)
+	local sparks = {}
+	for i = 1, (count or 28) do
+		local sp = Instance.new("Frame", parentFrame)
+		local sz = math.random(2, 6)
+		sp.Size = UDim2.fromOffset(sz, sz)
+		sp.Position = UDim2.fromScale(math.random() * 0.94 + 0.03, math.random() * 0.92 + 0.04)
+		sp.BackgroundColor3 = (i % 3 == 0) and Color3.new(1, 1, 1) or THEME.GoldCore
+		sp.BackgroundTransparency = 0.35
+		sp.BorderSizePixel = 0
+		sp.Active = false
+		sp.ZIndex = zIdx or 2
+		Instance.new("UICorner", sp).CornerRadius = UDim.new(1, 0)
+		table.insert(sparks, {
+			Obj = sp,
+			Speed = math.random(5, 15) * 0.001,
+			Phase = math.random() * math.pi * 2,
+			X = sp.Position.X.Scale,
+		})
+	end
+
+	task.spawn(function()
+		while parentFrame and parentFrame.Parent do
+			for _, item in ipairs(sparks) do
+				local p = item.Obj.Position
+				local ny = p.Y.Scale - item.Speed
+				if ny < -0.05 then
+					ny = 1.05
+					item.X = math.random() * 0.94 + 0.03
+				end
+				local wobble = math.sin(os.clock() * 3.0 + item.Phase) * 0.014
+				item.Obj.Position = UDim2.fromScale(math.clamp(item.X + wobble, 0.02, 0.98), ny)
+				item.Obj.BackgroundTransparency = 0.22 + 0.45 * math.abs(math.sin(os.clock() * 2.2 + item.Phase))
+			end
+			RunService.RenderStepped:Wait()
+		end
+	end)
+end
+
+local function spawnShockwave(parentFrame, color)
+	for wave = 1, 2 do
+		local ring = Instance.new("Frame", parentFrame)
+		ring.AnchorPoint = Vector2.new(0.5, 0.5)
+		ring.Position = UDim2.fromScale(0.5, 0.5)
+		ring.Size = UDim2.fromOffset(26, 26)
+		ring.BackgroundTransparency = 1
+		ring.Active = false
+		ring.ZIndex = 940
+		Instance.new("UICorner", ring).CornerRadius = UDim.new(1, 0)
+		local st = Instance.new("UIStroke", ring)
+		st.Color = color or THEME.GoldCore
+		st.Thickness = wave == 1 and 2.8 or 1.8
+		st.Transparency = 0.1
+
+		local targetSz = wave == 1 and 410 or 260
+		tween(ring, 0.52 + wave * 0.12, { Size = UDim2.fromOffset(targetSz, targetSz) }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+		local t = tween(st, 0.52 + wave * 0.12, { Transparency = 1, Thickness = 0.4 })
+		if t then t.Completed:Connect(function() if ring and ring.Parent then ring:Destroy() end end) end
+	end
+end
+
+local function copyToClipboard(text)
+	local copyFn = setclipboard or toclipboard or set_clipboard or (Clipboard and Clipboard.set)
+	if type(copyFn) == "function" then
+		local ok = pcall(copyFn, text)
+		return ok
+	end
+	return false
+end
+
+local function clamp01(x) return math.clamp(x, 0, 1) end
+local function lerp(a, b, t) return a + (b - a) * clamp01(t) end
+
+local function getParentGui()
+	local ok, core = pcall(function() return CoreGui end)
+	if ok and core then
+		local probe = Instance.new("Folder")
+		probe.Name = "TP_CoreProbe"
+		local canCore = pcall(function() probe.Parent = core probe:Destroy() end)
+		if canCore then return core end
+	end
+	return LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
+end
+
+local parentGui = getParentGui()
+if not parentGui then return end
+
+for _, name in ipairs({ "POWR_SovereignHub", "TeamPOWER_RoyalKeyGui", "TeamPOWER_LangGui", "TeamPOWER_DiscordGateGui", "POWR_MiniToggles" }) do
+	local old = parentGui:FindFirstChild(name)
+	if old then old:Destroy() end
+end
+
+local function cleanupIntroWorld()
+	pcall(function()
+		for _, fx in ipairs(createdEffects) do if fx and fx.Parent then fx:Destroy() end end
+		for _, m in ipairs(createdModels) do if m and m.Parent then m:Destroy() end end
+		table.clear(createdEffects)
+		table.clear(createdModels)
+	end)
+end
+
+local function playerHasBomb(allowHeldFallback)
+	local function isBombTool(inst)
+		if not inst or not inst:IsA("Tool") then return false end
+		local n = inst.Name:lower()
+		if n:find("bomb", 1, true) or n:find("grenade", 1, true) or n:find("c4", 1, true)
+			or n:find("package", 1, true) or n:find("case", 1, true) or n:find("delivery", 1, true)
+			or n:find("قنبلة", 1, true) or n:find("بومب", 1, true) then
+			return true
+		end
+		if inst:GetAttribute("IsBomb") == true or inst:GetAttribute("Bomb") == true or inst:GetAttribute("HasBomb") == true then
+			return true
+		end
+		return false
+	end
+
+	local char = LocalPlayer.Character
+	if char then
+		for _, child in ipairs(char:GetChildren()) do
+			if isBombTool(child) then return true end
+		end
+	end
+	local backpack = LocalPlayer:FindFirstChildOfClass("Backpack")
+	if backpack then
+		for _, child in ipairs(backpack:GetChildren()) do
+			if isBombTool(child) then return true end
+		end
+	end
+
+	if allowHeldFallback and char then
+		for _, child in ipairs(char:GetChildren()) do
+			if child:IsA("Tool") then return true end
+		end
+	end
+	return false
+end
+
+local function isTeammate(plr)
+	if not plr or plr == LocalPlayer then return true end
+	if LocalPlayer.Team and plr.Team and LocalPlayer.Team == plr.Team then
+		return true
+	end
+	return false
+end
+
+local function getMoveDirection()
+	local char = LocalPlayer.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not hum then return Vector3.zero end
+	return hum.MoveDirection
+end
+
+local cachedThumbEnd = nil
+local function syncRealRobloxThumbstick(sx, sy, active)
+	pcall(function()
+		local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+		if not pg then return end
+		if not cachedThumbEnd or not cachedThumbEnd.Parent then
+			cachedThumbEnd = nil
+			local touchGui = pg:FindFirstChild("TouchGui")
+			if touchGui then
+				for _, d in ipairs(touchGui:GetDescendants()) do
+					if d.Name == "ThumbstickEnd" and d:IsA("GuiObject") then
+						cachedThumbEnd = d
+						if cachedThumbEnd:GetAttribute("TP_OrigPos") == nil then
+							cachedThumbEnd:SetAttribute("TP_OrigPos", cachedThumbEnd.Position)
+						end
+						break
+					end
+				end
+			end
+		end
+		if cachedThumbEnd then
+			local orig = cachedThumbEnd:GetAttribute("TP_OrigPos") or UDim2.fromScale(0.5, 0.5)
+			if active then
+				local targetPos = UDim2.new(
+					orig.X.Scale,
+					orig.X.Offset + math.clamp(sx, -1, 1) * 38,
+					orig.Y.Scale,
+					orig.Y.Offset + math.clamp(sy, -1, 1) * 38
+				)
+				cachedThumbEnd.Position = cachedThumbEnd.Position:Lerp(targetPos, 0.52)
+			else
+				cachedThumbEnd.Position = orig
+			end
+		end
+	end)
+end
+
+local function applyCameraResponseBoost(enabled)
+	pcall(function()
+		local ps = LocalPlayer:FindFirstChild("PlayerScripts")
+		if not ps then return end
+		local camModule = ps:FindFirstChild("PlayerModule") and ps.PlayerModule:FindFirstChild("CameraModule")
+		if camModule then
+			for _, obj in ipairs(camModule:GetDescendants()) do
+				if obj:IsA("NumberValue") then
+					local nm = obj.Name:lower()
+					if nm:find("speed") or nm:find("responsiveness") or nm:find("smooth") then
+						if enabled then
+							if obj:GetAttribute("TP_Orig") == nil then obj:SetAttribute("TP_Orig", obj.Value) end
+							obj.Value = math.max(obj.Value * 1.45, obj.Value + 8)
+						elseif obj:GetAttribute("TP_Orig") ~= nil then
+							obj.Value = obj:GetAttribute("TP_Orig")
+						end
+					end
+				end
+			end
+		end
+	end)
+end
+
+local function applyCharacterResponseBoost(enabled)
+	pcall(function()
+		local char = LocalPlayer.Character
+		if not char then return end
+		local hum = char:FindFirstChildOfClass("Humanoid")
+		if hum then
+			if enabled then
+				if hum:GetAttribute("TP_WalkOrig") == nil then hum:SetAttribute("TP_WalkOrig", hum.WalkSpeed) end
+				if hum:GetAttribute("TP_JumpOrig") == nil then hum:SetAttribute("TP_JumpOrig", hum.JumpPower) end
+				hum.AutoRotate = true
+				if hum.WalkSpeed > 0 and hum.WalkSpeed < 24 then
+					hum.WalkSpeed = math.clamp(hum.WalkSpeed * 1.18, 16, 26)
+				end
+			else
+				if hum:GetAttribute("TP_WalkOrig") ~= nil then hum.WalkSpeed = hum:GetAttribute("TP_WalkOrig") end
+				if hum:GetAttribute("TP_JumpOrig") ~= nil then hum.JumpPower = hum:GetAttribute("TP_JumpOrig") end
+			end
+		end
+	end)
+end
+
+-- =================== الواجهة الرئيسية ===================
+local function openMainHub(langCode)
+	local L = LOCALES[langCode] or LOCALES.en
+	local sessionStart = os.clock()
+
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "POWR_SovereignHub"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 900
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Parent = parentGui
+
+	gui.Destroying:Connect(function()
+		if KHState.charConn then KHState.charConn:Disconnect() KHState.charConn = nil end
+		if SkinState.charConn then SkinState.charConn:Disconnect() SkinState.charConn = nil end
+	end)
+
+	local miniGui = Instance.new("ScreenGui")
+	miniGui.Name = "POWR_MiniToggles"
+	miniGui.ResetOnSpawn = false
+	miniGui.IgnoreGuiInset = true
+	miniGui.DisplayOrder = 975
+	miniGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	miniGui.Parent = parentGui
+
+	local floatingCards = {}
+	local floatingOrder = 0
+	local allFloatingHidden = false
+
+	local function createFalconCard(key, opts)
+		floatingOrder += 1
+		local card = Instance.new("Frame", miniGui)
+		card.Name = "FalconCard_" .. key
+		card.Size = UDim2.fromOffset(252, 168)
+		card.Position = opts.DefaultPos or UDim2.fromOffset(24, 190 + (floatingOrder - 1) * 18)
+		card.BackgroundColor3 = Color3.fromRGB(16, 15, 22)
+		card.BackgroundTransparency = 0.05
+		card.ClipsDescendants = true
+		card.Visible = false
+		card.Active = true
+		card.ZIndex = 976
+		Instance.new("UICorner", card).CornerRadius = UDim.new(0, 18)
+		local st = addRoyalSpinStroke(card, 2.2, 2.8, false, opts.Accent)
+		addHeavyGlass4K(card, 3.0, 20, 977, opts.LightAccent or THEME.GoldLight)
+
+		local bgGrad = Instance.new("UIGradient", card)
+		bgGrad.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(36, 30, 18)),
+			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(15, 15, 20)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(24, 20, 32)),
+		})
+		bgGrad.Rotation = 35
+
+		local header = Instance.new("Frame", card)
+		header.Size = UDim2.new(1, 0, 0, 38)
+		header.BackgroundTransparency = 1
+		header.Active = true
+		header.ZIndex = 980
+		makeCleanDraggable(card, header)
+
+		local titleLbl = Instance.new("TextLabel", header)
+		titleLbl.Position = UDim2.fromOffset(12, 0)
+		titleLbl.Size = UDim2.new(1, -72, 1, 0)
+		titleLbl.BackgroundTransparency = 1
+		titleLbl.Text = (opts.Title or key):upper()
+		titleLbl.TextColor3 = opts.LightAccent or THEME.GoldLight
+		titleLbl.Font = Enum.Font.GothamBlack
+		titleLbl.TextSize = 11
+		titleLbl.TextXAlignment = Enum.TextXAlignment.Center
+		titleLbl.ZIndex = 981
+
+		local minBtn = Instance.new("TextButton", header)
+		minBtn.AnchorPoint = Vector2.new(1, 0.5)
+		minBtn.Position = UDim2.new(1, -34, 0.5, 0)
+		minBtn.Size = UDim2.fromOffset(24, 24)
+		minBtn.BackgroundColor3 = THEME.SurfaceHi
+		minBtn.Text = "□"
+		minBtn.TextColor3 = opts.LightAccent or THEME.GoldLight
+		minBtn.Font = Enum.Font.GothamBold
+		minBtn.TextSize = 12
+		minBtn.AutoButtonColor = false
+		minBtn.ZIndex = 986
+		Instance.new("UICorner", minBtn).CornerRadius = UDim.new(0, 7)
+
+		local closeBtn = Instance.new("TextButton", header)
+		closeBtn.AnchorPoint = Vector2.new(1, 0.5)
+		closeBtn.Position = UDim2.new(1, -7, 0.5, 0)
+		closeBtn.Size = UDim2.fromOffset(22, 22)
+		closeBtn.BackgroundColor3 = Color3.fromRGB(45, 18, 22)
+		closeBtn.Text = "×"
+		closeBtn.TextColor3 = THEME.CrimsonLight
+		closeBtn.Font = Enum.Font.GothamBlack
+		closeBtn.TextSize = 14
+		closeBtn.AutoButtonColor = false
+		closeBtn.ZIndex = 986
+		Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 7)
+
+		local targetLbl = Instance.new("TextLabel", card)
+		targetLbl.Position = UDim2.fromOffset(12, 36)
+		targetLbl.Size = UDim2.new(1, -24, 0, 20)
+		targetLbl.BackgroundTransparency = 1
+		targetLbl.Text = "Target: None"
+		targetLbl.TextColor3 = THEME.Muted
+		targetLbl.Font = Enum.Font.GothamBold
+		targetLbl.TextSize = 12
+		targetLbl.ZIndex = 981
+
+		local bigBtn = Instance.new("TextButton", card)
+		bigBtn.Position = UDim2.fromOffset(12, 60)
+		bigBtn.Size = UDim2.new(1, -24, 0, 46)
+		bigBtn.BackgroundColor3 = Color3.fromRGB(10, 10, 13)
+		bigBtn.Text = (opts.ShortName or key):upper() .. " : OFF"
+		bigBtn.TextColor3 = THEME.GoldLight
+		bigBtn.Font = Enum.Font.GothamBlack
+		bigBtn.TextSize = 14
+		bigBtn.AutoButtonColor = false
+		bigBtn.ZIndex = 988
+		Instance.new("UICorner", bigBtn).CornerRadius = UDim.new(0, 12)
+		local bigStroke = Instance.new("UIStroke", bigBtn)
+		bigStroke.Color = opts.Accent or THEME.GoldCore
+		bigStroke.Thickness = 1.6
+
+		local stat1Btn = Instance.new("TextButton", card)
+		stat1Btn.Position = UDim2.fromOffset(12, 114)
+		stat1Btn.Size = UDim2.new(0.5, -16, 0, 40)
+		stat1Btn.BackgroundColor3 = THEME.SurfaceHi
+		stat1Btn.Text = opts.Stat1Label or "POWER"
+		stat1Btn.TextColor3 = opts.LightAccent or THEME.GoldLight
+		stat1Btn.Font = Enum.Font.GothamBlack
+		stat1Btn.TextSize = 11
+		stat1Btn.AutoButtonColor = false
+		stat1Btn.ZIndex = 988
+		Instance.new("UICorner", stat1Btn).CornerRadius = UDim.new(0, 11)
+
+		local stat2Btn = Instance.new("TextButton", card)
+		stat2Btn.Position = UDim2.new(0.5, 4, 0, 114)
+		stat2Btn.Size = UDim2.new(0.5, -16, 0, 40)
+		stat2Btn.BackgroundColor3 = THEME.SurfaceHi
+		stat2Btn.Text = opts.Stat2Label or "RANGE"
+		stat2Btn.TextColor3 = opts.LightAccent or THEME.GoldLight
+		stat2Btn.Font = Enum.Font.GothamBlack
+		stat2Btn.TextSize = 11
+		stat2Btn.AutoButtonColor = false
+		stat2Btn.ZIndex = 988
+		Instance.new("UICorner", stat2Btn).CornerRadius = UDim.new(0, 11)
+
+		local minimized = false
+		local dismissed = false
+
+		bindClick(minBtn, function()
+			minimized = not minimized
+			minBtn.Text = minimized and "+" or "□"
+			targetLbl.Visible = not minimized
+			bigBtn.Visible = not minimized
+			stat1Btn.Visible = not minimized
+			stat2Btn.Visible = not minimized
+			card.Size = minimized and UDim2.fromOffset(252, 42) or UDim2.fromOffset(252, 168)
+		end)
+
+		bindClick(closeBtn, function()
+			dismissed = true
+			card.Visible = false
+		end)
+
+		local lastBtnFire = 0
+		local function fireToggle()
+			local now = os.clock()
+			if now - lastBtnFire < 0.08 then return end
+			lastBtnFire = now
+			playSfx(CLICK_SOUND, 1, 0, 1.05)
+			if opts.OnToggle then opts.OnToggle() end
+		end
+		bigBtn.MouseButton1Click:Connect(fireToggle)
+		bigBtn.Activated:Connect(fireToggle)
+
+		local lastS1Fire = 0
+		local function fireStat1()
+			local now = os.clock()
+			if now - lastS1Fire < 0.08 then return end
+			lastS1Fire = now
+			playSfx(CLICK_SOUND, 1, 0, 1.1)
+			if opts.OnCycleStat1 then opts.OnCycleStat1() end
+		end
+		stat1Btn.MouseButton1Click:Connect(fireStat1)
+		stat1Btn.Activated:Connect(fireStat1)
+
+		local lastS2Fire = 0
+		local function fireStat2()
+			local now = os.clock()
+			if now - lastS2Fire < 0.08 then return end
+			lastS2Fire = now
+			playSfx(CLICK_SOUND, 1, 0, 1.15)
+			if opts.OnCycleStat2 then opts.OnCycleStat2() end
+		end
+		stat2Btn.MouseButton1Click:Connect(fireStat2)
+		stat2Btn.Activated:Connect(fireStat2)
+
+		local entry = {
+			Frame = card,
+			Stroke = st,
+			BigBtn = bigBtn,
+			BigStroke = bigStroke,
+			TargetLbl = targetLbl,
+			Stat1Btn = stat1Btn,
+			Stat2Btn = stat2Btn,
+			ShortName = (opts.ShortName or key):upper(),
+			IsDismissed = function() return dismissed end,
+			Show = function()
+				dismissed = false
+				if not allFloatingHidden then
+					card.Visible = true
+				end
+			end,
+			SetState = function(isOn)
+				bigBtn.Text = entry.ShortName .. (isOn and " : ON" or " : OFF")
+				bigBtn.BackgroundColor3 = isOn and Color3.fromRGB(24, 56, 38) or Color3.fromRGB(10, 10, 13)
+				bigBtn.TextColor3 = isOn and THEME.Success or THEME.GoldLight
+				bigStroke.Color = isOn and THEME.Success or (opts.Accent or THEME.GoldCore)
+			end,
+			SetTarget = function(txt, col)
+				targetLbl.Text = "Target: " .. tostring(txt or "None")
+				targetLbl.TextColor3 = col or THEME.Muted
+			end,
+			SetStats = function(s1, s2)
+				if s1 then stat1Btn.Text = s1 end
+				if s2 then stat2Btn.Text = s2 end
+			end,
+		}
+		floatingCards[key] = entry
+		return entry
+	end
+
+	local toastHolder = Instance.new("Frame", gui)
+	toastHolder.AnchorPoint = Vector2.new(1, 1)
+	toastHolder.Position = UDim2.new(1, -18, 1, -18)
+	toastHolder.Size = UDim2.fromOffset(300, 220)
+	toastHolder.BackgroundTransparency = 1
+	toastHolder.Active = false
+	toastHolder.ZIndex = 950
+	local toastLayout = Instance.new("UIListLayout", toastHolder)
+	toastLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	toastLayout.Padding = UDim.new(0, 8)
+
+	local function notify(titleText, bodyText, accentColor)
+		local card = Instance.new("Frame", toastHolder)
+		card.Size = UDim2.new(1, 0, 0, 56)
+		card.Position = UDim2.fromOffset(60, 0)
+		card.BackgroundColor3 = THEME.CardBg
+		card.BackgroundTransparency = 0.06
+		card.Active = false
+		card.ZIndex = 952
+		Instance.new("UICorner", card).CornerRadius = UDim.new(0, 13)
+		local st = Instance.new("UIStroke", card)
+		st.Color = accentColor or THEME.Stroke
+		st.Thickness = 1.6
+
+		local bar = Instance.new("Frame", card)
+		bar.Size = UDim2.new(0, 4, 1, -14)
+		bar.Position = UDim2.fromOffset(7, 7)
+		bar.BackgroundColor3 = accentColor or THEME.GoldCore
+		bar.ZIndex = 953
+		Instance.new("UICorner", bar).CornerRadius = UDim.new(1, 0)
+
+		local t1 = Instance.new("TextLabel", card)
+		t1.Position = UDim2.fromOffset(19, 8)
+		t1.Size = UDim2.new(1, -28, 0, 18)
+		t1.BackgroundTransparency = 1
+		t1.Text = titleText
+		t1.TextColor3 = THEME.GoldLight
+		t1.Font = Enum.Font.GothamBlack
+		t1.TextSize = 13
+		t1.TextXAlignment = Enum.TextXAlignment.Left
+		t1.ZIndex = 954
+
+		local t2 = Instance.new("TextLabel", card)
+		t2.Position = UDim2.fromOffset(19, 28)
+		t2.Size = UDim2.new(1, -28, 0, 18)
+		t2.BackgroundTransparency = 1
+		t2.Text = bodyText
+		t2.TextColor3 = THEME.Muted
+		t2.Font = Enum.Font.GothamMedium
+		t2.TextSize = 11
+		t2.TextXAlignment = Enum.TextXAlignment.Left
+		t2.ZIndex = 954
+
+		tween(card, 0.24, { Position = UDim2.fromOffset(0, 0) }, Enum.EasingStyle.Back)
+		task.delay(1.8, function()
+			if card and card.Parent then
+				local out = tween(card, 0.2, { BackgroundTransparency = 1, Position = UDim2.fromOffset(60, 0) })
+				if out then out.Completed:Wait() end
+				if card and card.Parent then card:Destroy() end
+			end
+		end)
+	end
+
+	local main = Instance.new("Frame", gui)
+	main.Size = UDim2.fromOffset(760, 445)
+	main.AnchorPoint = Vector2.new(0.5, 0.5)
+	main.Position = UDim2.fromScale(0.5, 0.5)
+	main.BackgroundColor3 = THEME.Surface
+	main.BackgroundTransparency = 0.06
+	main.BorderSizePixel = 0
+	main.Visible = true
+	main.ZIndex = 300
+	Instance.new("UICorner", main).CornerRadius = UDim.new(0, 24)
+	addRoyalSpinStroke(main, 3.2, 2.4, false)
+	addHeavyGlass4K(main, 2.4, 24, 301)
+	startFloatingSparks(main, 30, 302)
+
+	local bgGrad = Instance.new("UIGradient", main)
+	bgGrad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(68, 54, 32)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(14, 15, 20)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(56, 46, 36)),
+	})
+	bgGrad.Rotation = 26
+
+	task.spawn(function()
+		while bgGrad and bgGrad.Parent do
+			bgGrad.Rotation = (bgGrad.Rotation + 0.22) % 360
+			RunService.RenderStepped:Wait()
+		end
+	end)
+
+	local mainScale = Instance.new("UIScale", main)
+	local targetHubScale = 1
+	local function updateHubScale()
+		local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+		targetHubScale = math.clamp(math.min((vp.X * 0.92) / 760, (vp.Y * 0.84) / 445), 0.52, 1.12)
+		mainScale.Scale = targetHubScale
+	end
+	updateHubScale()
+	if workspace.CurrentCamera then
+		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateHubScale)
+	end
+
+	local pill = Instance.new("TextButton", gui)
+	pill.Name = "OpenHubCapsule"
+	pill.Size = UDim2.fromOffset(278, 62)
+	pill.Position = UDim2.fromOffset(22, 118)
+	pill.BackgroundColor3 = THEME.CardBg
+	pill.BackgroundTransparency = 0.06
+	pill.BorderSizePixel = 0
+	pill.Text = ""
+	pill.AutoButtonColor = false
+	pill.Active = true
+	pill.ZIndex = 990
+	Instance.new("UICorner", pill).CornerRadius = UDim.new(1, 0)
+	addRoyalSpinStroke(pill, 2.8, 3.4, false)
+	addHeavyGlass4K(pill, 2.2, 20, 991)
+
+	local orbitRing = Instance.new("Frame", pill)
+	orbitRing.AnchorPoint = Vector2.new(0, 0.5)
+	orbitRing.Position = UDim2.new(0, 10, 0.5, 0)
+	orbitRing.Size = UDim2.fromOffset(42, 42)
+	orbitRing.BackgroundColor3 = THEME.SurfaceHi
+	orbitRing.Active = false
+	orbitRing.ZIndex = 992
+	Instance.new("UICorner", orbitRing).CornerRadius = UDim.new(1, 0)
+	addRoyalSpinStroke(orbitRing, 2.2, 5.2, true)
+
+	local orbitIcon = Instance.new("ImageLabel", orbitRing)
+	orbitIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+	orbitIcon.Position = UDim2.fromScale(0.5, 0.5)
+	orbitIcon.Size = UDim2.fromOffset(20, 20)
+	orbitIcon.BackgroundTransparency = 1
+	orbitIcon.Image = getIcon("bomb")
+	orbitIcon.ImageColor3 = THEME.GoldCore
+	orbitIcon.Active = false
+	orbitIcon.ZIndex = 993
+
+	local pillGrip = Instance.new("ImageLabel", pill)
+	pillGrip.AnchorPoint = Vector2.new(0, 0.5)
+	pillGrip.Position = UDim2.new(0, 58, 0.5, 0)
+	pillGrip.Size = UDim2.fromOffset(14, 14)
+	pillGrip.BackgroundTransparency = 1
+	pillGrip.Image = getIcon("move")
+	pillGrip.ImageColor3 = THEME.Muted
+	pillGrip.Active = false
+	pillGrip.ZIndex = 992
+
+	local pillTitle = Instance.new("TextLabel", pill)
+	pillTitle.Position = UDim2.new(0, 78, 0, 10)
+	pillTitle.Size = UDim2.new(1, -158, 0, 22)
+	pillTitle.BackgroundTransparency = 1
+	pillTitle.Text = L.pill
+	pillTitle.TextColor3 = THEME.GoldLight
+	pillTitle.Font = Enum.Font.GothamBlack
+	pillTitle.TextSize = 15
+	pillTitle.TextXAlignment = Enum.TextXAlignment.Left
+	pillTitle.Active = false
+	pillTitle.ZIndex = 993
+
+	local pillSub = Instance.new("TextLabel", pill)
+	pillSub.Position = UDim2.new(0, 78, 0, 32)
+	pillSub.Size = UDim2.new(1, -158, 0, 16)
+	pillSub.BackgroundTransparency = 1
+	pillSub.Text = L.hubTag
+	pillSub.TextColor3 = THEME.GoldCore
+	pillSub.Font = Enum.Font.GothamBold
+	pillSub.TextSize = 10
+	pillSub.TextXAlignment = Enum.TextXAlignment.Left
+	pillSub.Active = false
+	pillSub.ZIndex = 993
+
+	local pillBadge = Instance.new("Frame", pill)
+	pillBadge.AnchorPoint = Vector2.new(1, 0.5)
+	pillBadge.Position = UDim2.new(1, -12, 0.5, 0)
+	pillBadge.Size = UDim2.fromOffset(66, 34)
+	pillBadge.BackgroundColor3 = THEME.GoldCore
+	pillBadge.Active = false
+	pillBadge.ZIndex = 993
+	Instance.new("UICorner", pillBadge).CornerRadius = UDim.new(1, 0)
+
+	local pillBadgeTxt = Instance.new("TextLabel", pillBadge)
+	pillBadgeTxt.Size = UDim2.fromScale(1, 1)
+	pillBadgeTxt.BackgroundTransparency = 1
+	pillBadgeTxt.Text = "HIDE"
+	pillBadgeTxt.TextColor3 = THEME.Obsidian
+	pillBadgeTxt.Font = Enum.Font.GothamBlack
+	pillBadgeTxt.TextSize = 12
+	pillBadgeTxt.Active = false
+	pillBadgeTxt.ZIndex = 994
+
+	local function setHubVisible(state)
+		main.AnchorPoint = Vector2.new(0.5, 0.5)
+		main.Position = UDim2.fromScale(0.5, 0.5)
+		main.Visible = state
+		pillBadgeTxt.Text = state and "HIDE" or "OPEN"
+		if state then
+			mainScale.Scale = targetHubScale * 0.9
+			tween(mainScale, 0.25, { Scale = targetHubScale }, Enum.EasingStyle.Back)
+			spawnShockwave(main, THEME.GoldCore)
+		end
+		notify("TEAM POWER", state and L.opened or L.hidden, THEME.GoldCore)
+	end
+
+	do
+		local activeInput, dragStart, startPos, movedTooFar = nil, nil, nil, false
+		local lastToggle = 0
+		local function toggleNow()
+			local now = os.clock()
+			if now - lastToggle < 0.18 then return end
+			lastToggle = now
+			pressAnim(pill, 0.93)
+			spawnShockwave(pill, THEME.GoldLight)
+			setHubVisible(not main.Visible)
+		end
+		pill.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				activeInput, dragStart, startPos, movedTooFar = input, input.Position, pill.Position, false
+			end
+		end)
+		UserInputService.InputChanged:Connect(function(input)
+			if activeInput and input == activeInput and dragStart and startPos then
+				local delta = input.Position - dragStart
+				if delta.Magnitude > 10 then
+					movedTooFar = true
+					pill.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+				end
+			end
+		end)
+		UserInputService.InputEnded:Connect(function(input)
+			if activeInput and input == activeInput then
+				local wasDrag = movedTooFar
+				activeInput, dragStart, startPos, movedTooFar = nil, nil, nil, false
+				if not wasDrag then toggleNow() end
+			end
+		end)
+		pill.MouseButton1Click:Connect(function() if not movedTooFar then toggleNow() end end)
+	end
+
+	local topBar = Instance.new("Frame", main)
+	topBar.Size = UDim2.new(1, 0, 0, 54)
+	topBar.BackgroundColor3 = THEME.CardBg
+	topBar.BackgroundTransparency = 0.12
+	topBar.BorderSizePixel = 0
+	topBar.Active = true
+	topBar.ZIndex = 310
+	Instance.new("UICorner", topBar).CornerRadius = UDim.new(0, 22)
+	addHeavyGlass4K(topBar, 3.0, 16, 311)
+	makeCleanDraggable(main, topBar)
+
+	local function makeLuxuryDot(colors, xOffset, onClick)
+		local dot = Instance.new("TextButton", topBar)
+		dot.AnchorPoint = Vector2.new(0, 0.5)
+		dot.Position = UDim2.new(0, xOffset, 0.5, 0)
+		dot.Size = UDim2.fromOffset(16, 16)
+		dot.BackgroundColor3 = Color3.new(1, 1, 1)
+		dot.Text = ""
+		dot.AutoButtonColor = false
+		dot.ZIndex = 318
+		Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
+
+		local grad = Instance.new("UIGradient", dot)
+		grad.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, colors[1]),
+			ColorSequenceKeypoint.new(0.55, colors[2]),
+			ColorSequenceKeypoint.new(1, colors[3]),
+		})
+		grad.Rotation = 35
+
+		local goldRing = Instance.new("UIStroke", dot)
+		goldRing.Color = THEME.GoldCore
+		goldRing.Thickness = 1.6
+
+		bindClick(dot, function()
+			pressAnim(dot, 0.82)
+			onClick()
+		end)
+	end
+
+	makeLuxuryDot({ Color3.fromRGB(34, 197, 94), Color3.fromRGB(110, 235, 160), Color3.fromRGB(16, 110, 58) }, 18, function()
+		main.Position = UDim2.fromScale(0.5, 0.5)
+		updateHubScale()
+		spawnShockwave(main, THEME.Success)
+	end)
+	makeLuxuryDot({ Color3.fromRGB(248, 240, 216), Color3.fromRGB(226, 190, 110), Color3.fromRGB(130, 96, 36) }, 40, function()
+		setHubVisible(false)
+	end)
+	makeLuxuryDot({ Color3.fromRGB(239, 68, 68), Color3.fromRGB(252, 145, 140), Color3.fromRGB(135, 28, 28) }, 62, function()
+		setHubVisible(false)
+	end)
+
+	local brandGroup = Instance.new("Frame", topBar)
+	brandGroup.AnchorPoint = Vector2.new(1, 0.5)
+	brandGroup.Position = UDim2.new(1, -18, 0.5, 0)
+	brandGroup.Size = UDim2.new(0.76, 0, 1, -10)
+	brandGroup.BackgroundTransparency = 1
+	brandGroup.ZIndex = 315
+
+	local bombCircle = Instance.new("Frame", brandGroup)
+	bombCircle.AnchorPoint = Vector2.new(1, 0.5)
+	bombCircle.Position = UDim2.new(1, 0, 0.5, 0)
+	bombCircle.Size = UDim2.fromOffset(38, 38)
+	bombCircle.BackgroundColor3 = THEME.SurfaceHi
+	bombCircle.ZIndex = 316
+	Instance.new("UICorner", bombCircle).CornerRadius = UDim.new(1, 0)
+	addRoyalSpinStroke(bombCircle, 2.2, 4.4, false)
+
+	local bombIcon = Instance.new("ImageLabel", bombCircle)
+	bombIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+	bombIcon.Position = UDim2.fromScale(0.5, 0.5)
+	bombIcon.Size = UDim2.fromOffset(20, 20)
+	bombIcon.BackgroundTransparency = 1
+	bombIcon.Image = getIcon("bomb")
+	bombIcon.ImageColor3 = THEME.GoldCore
+	bombIcon.ZIndex = 317
+
+	local brandLbl = Instance.new("TextLabel", brandGroup)
+	brandLbl.AnchorPoint = Vector2.new(1, 0.5)
+	brandLbl.Position = UDim2.new(1, -48, 0.5, 0)
+	brandLbl.Size = UDim2.new(1, -56, 1, 0)
+	brandLbl.BackgroundTransparency = 1
+	brandLbl.Text = "TEAM POWER  <font size='11' color='#22C55E'>" .. L.verified .. "</font>"
+	brandLbl.RichText = true
+	brandLbl.TextColor3 = THEME.GoldLight
+	brandLbl.Font = Enum.Font.GothamBlack
+	brandLbl.TextSize = 20
+	brandLbl.TextXAlignment = Enum.TextXAlignment.Right
+	brandLbl.ZIndex = 316
+
+	task.spawn(function()
+		while brandLbl and brandLbl.Parent do
+			local t = (math.sin(os.clock() * 2.1) + 1) * 0.5
+			local pad = math.floor(1 + t * 5)
+			local spaced = "T" .. (" "):rep(pad) .. "EAM POWER"
+			brandLbl.Text = spaced .. "  <font size='11' color='#22C55E'>" .. L.verified .. "</font>"
+			RunService.RenderStepped:Wait()
+		end
+	end)
+
+	local sidebar = Instance.new("Frame", main)
+	sidebar.Position = UDim2.fromOffset(14, 66)
+	sidebar.Size = UDim2.new(0, 206, 1, -80)
+	sidebar.BackgroundColor3 = THEME.CardBg
+	sidebar.BackgroundTransparency = 0.1
+	sidebar.BorderSizePixel = 0
+	sidebar.ZIndex = 320
+	Instance.new("UICorner", sidebar).CornerRadius = UDim.new(0, 18)
+	local sideStroke = addRoyalSpinStroke(sidebar, 1.8, 1.8, true)
+	sideStroke.Transparency = 0.25
+
+	local sideHead = Instance.new("Frame", sidebar)
+	sideHead.Position = UDim2.fromOffset(10, 10)
+	sideHead.Size = UDim2.new(1, -20, 0, 58)
+	sideHead.BackgroundColor3 = THEME.Surface
+	sideHead.BackgroundTransparency = 0.08
+	sideHead.ZIndex = 325
+	Instance.new("UICorner", sideHead).CornerRadius = UDim.new(0, 14)
+
+	local sideLogo = Instance.new("Frame", sideHead)
+	sideLogo.AnchorPoint = Vector2.new(0, 0.5)
+	sideLogo.Position = UDim2.new(0, 10, 0.5, 0)
+	sideLogo.Size = UDim2.fromOffset(38, 38)
+	sideLogo.BackgroundColor3 = THEME.SurfaceHi
+	sideLogo.ZIndex = 326
+	Instance.new("UICorner", sideLogo).CornerRadius = UDim.new(1, 0)
+	addRoyalSpinStroke(sideLogo, 2.0, 4.0, false)
+
+	local sideLogoTxt = Instance.new("TextLabel", sideLogo)
+	sideLogoTxt.Size = UDim2.fromScale(1, 1)
+	sideLogoTxt.BackgroundTransparency = 1
+	sideLogoTxt.Text = "TP"
+	sideLogoTxt.TextColor3 = THEME.GoldCore
+	sideLogoTxt.Font = Enum.Font.GothamBlack
+	sideLogoTxt.TextSize = 13
+	sideLogoTxt.ZIndex = 327
+
+	local sideTitle = Instance.new("TextLabel", sideHead)
+	sideTitle.Position = UDim2.fromOffset(56, 11)
+	sideTitle.Size = UDim2.new(1, -64, 0, 18)
+	sideTitle.BackgroundTransparency = 1
+	sideTitle.Text = "TEAM POWER"
+	sideTitle.TextColor3 = THEME.GoldLight
+	sideTitle.Font = Enum.Font.GothamBlack
+	sideTitle.TextSize = 13
+	sideTitle.TextXAlignment = Enum.TextXAlignment.Left
+	sideTitle.ZIndex = 327
+
+	local sideSub = Instance.new("TextLabel", sideHead)
+	sideSub.Position = UDim2.fromOffset(56, 30)
+	sideSub.Size = UDim2.new(1, -64, 0, 16)
+	sideSub.BackgroundTransparency = 1
+	sideSub.Text = "• " .. L.verified
+	sideSub.TextColor3 = THEME.Success
+	sideSub.Font = Enum.Font.GothamBold
+	sideSub.TextSize = 10
+	sideSub.TextXAlignment = Enum.TextXAlignment.Left
+	sideSub.ZIndex = 327
+
+	local searchBox = Instance.new("TextBox", sidebar)
+	searchBox.Position = UDim2.fromOffset(10, 78)
+	searchBox.Size = UDim2.new(1, -20, 0, 34)
+	searchBox.BackgroundColor3 = THEME.Surface
+	searchBox.BackgroundTransparency = 0.08
+	searchBox.PlaceholderText = L.searchPlaceholder
+	searchBox.PlaceholderColor3 = THEME.Muted
+	searchBox.Text = ""
+	searchBox.TextColor3 = THEME.Text
+	searchBox.Font = Enum.Font.GothamMedium
+	searchBox.TextSize = 11
+	searchBox.ClearTextOnFocus = false
+	searchBox.ZIndex = 326
+	Instance.new("UICorner", searchBox).CornerRadius = UDim.new(0, 10)
+
+	local pagesHolder = Instance.new("Frame", sidebar)
+	pagesHolder.Position = UDim2.fromOffset(10, 122)
+	pagesHolder.Size = UDim2.new(1, -20, 1, -132)
+	pagesHolder.BackgroundTransparency = 1
+	pagesHolder.Visible = true
+	pagesHolder.ZIndex = 330
+
+	local content = Instance.new("Frame", main)
+	content.Position = UDim2.fromOffset(232, 66)
+	content.Size = UDim2.new(1, -246, 1, -80)
+	content.BackgroundColor3 = THEME.CardBg
+	content.BackgroundTransparency = 0.1
+	content.BorderSizePixel = 0
+	content.Visible = true
+	content.ZIndex = 320
+	Instance.new("UICorner", content).CornerRadius = UDim.new(0, 18)
+	local cStroke = addRoyalSpinStroke(content, 1.8, 1.5, false)
+	cStroke.Transparency = 0.25
+
+	local pageHeader = Instance.new("Frame", content)
+	pageHeader.Position = UDim2.fromOffset(16, 12)
+	pageHeader.Size = UDim2.new(1, -32, 0, 28)
+	pageHeader.BackgroundTransparency = 1
+	pageHeader.ZIndex = 330
+
+	local pageCircle = Instance.new("Frame", pageHeader)
+	pageCircle.AnchorPoint = Vector2.new(0, 0.5)
+	pageCircle.Position = UDim2.new(0, 0, 0.5, 0)
+	pageCircle.Size = UDim2.fromOffset(26, 26)
+	pageCircle.BackgroundColor3 = THEME.SurfaceHi
+	pageCircle.ZIndex = 332
+	Instance.new("UICorner", pageCircle).CornerRadius = UDim.new(1, 0)
+	local pCircleIcon = Instance.new("ImageLabel", pageCircle)
+	pCircleIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+	pCircleIcon.Position = UDim2.fromScale(0.5, 0.5)
+	pCircleIcon.Size = UDim2.fromOffset(14, 14)
+	pCircleIcon.BackgroundTransparency = 1
+	pCircleIcon.Image = getIcon("home")
+	pCircleIcon.ImageColor3 = THEME.GoldCore
+	pCircleIcon.ZIndex = 333
+
+	local pageTitle = Instance.new("TextLabel", pageHeader)
+	pageTitle.Position = UDim2.fromOffset(34, 0)
+	pageTitle.Size = UDim2.new(0.45, 0, 1, 0)
+	pageTitle.BackgroundTransparency = 1
+	pageTitle.Text = "DASHBOARD"
+	pageTitle.TextColor3 = THEME.GoldLight
+	pageTitle.Font = Enum.Font.GothamBlack
+	pageTitle.TextSize = 15
+	pageTitle.TextXAlignment = Enum.TextXAlignment.Left
+	pageTitle.ZIndex = 333
+
+	local toggleAllCardsBtn = Instance.new("TextButton", pageHeader)
+	toggleAllCardsBtn.AnchorPoint = Vector2.new(1, 0.5)
+	toggleAllCardsBtn.Position = UDim2.new(1, 0, 0.5, 0)
+	toggleAllCardsBtn.Size = UDim2.fromOffset(148, 26)
+	toggleAllCardsBtn.BackgroundColor3 = THEME.SurfaceHi
+	toggleAllCardsBtn.Text = "Cards: VISIBLE"
+	toggleAllCardsBtn.TextColor3 = THEME.GoldCore
+	toggleAllCardsBtn.Font = Enum.Font.GothamBlack
+	toggleAllCardsBtn.TextSize = 10
+	toggleAllCardsBtn.AutoButtonColor = false
+	toggleAllCardsBtn.ZIndex = 335
+	Instance.new("UICorner", toggleAllCardsBtn).CornerRadius = UDim.new(1, 0)
+	local tAllStroke = Instance.new("UIStroke", toggleAllCardsBtn)
+	tAllStroke.Color = THEME.GoldCore
+	tAllStroke.Thickness = 1.2
+
+	bindClick(toggleAllCardsBtn, function()
+		pressAnim(toggleAllCardsBtn, 0.93)
+		allFloatingHidden = not allFloatingHidden
+		toggleAllCardsBtn.Text = allFloatingHidden and "Cards: HIDDEN" or "Cards: VISIBLE"
+		for _, fc in pairs(floatingCards) do
+			if allFloatingHidden then
+				fc.Frame.Visible = false
+			elseif not fc.IsDismissed() then
+				fc.Frame.Visible = true
+			end
+		end
+	end)
+
+	local dashboardPage = Instance.new("Frame", content)
+	dashboardPage.Name = "DashboardPage"
+	dashboardPage.Position = UDim2.fromOffset(16, 48)
+	dashboardPage.Size = UDim2.new(1, -32, 1, -60)
+	dashboardPage.BackgroundTransparency = 1
+	dashboardPage.Visible = true
+	dashboardPage.ZIndex = 335
+
+	local combatPage = Instance.new("ScrollingFrame", content)
+	combatPage.Name = "CombatPage"
+	combatPage.Position = UDim2.fromOffset(16, 48)
+	combatPage.Size = UDim2.new(1, -32, 1, -60)
+	combatPage.BackgroundTransparency = 1
+	combatPage.BorderSizePixel = 0
+	combatPage.ScrollBarThickness = 5
+	combatPage.ScrollBarImageColor3 = THEME.GoldCore
+	combatPage.CanvasSize = UDim2.new(0, 0, 0, 1480)
+	combatPage.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	combatPage.ScrollingDirection = Enum.ScrollingDirection.Y
+	combatPage.Visible = false
+	combatPage.ZIndex = 335
+
+	local skinsPage = Instance.new("Frame", content)
+	skinsPage.Name = "SkinsPage"
+	skinsPage.Position = UDim2.fromOffset(16, 48)
+	skinsPage.Size = UDim2.new(1, -32, 1, -60)
+	skinsPage.BackgroundTransparency = 1
+	skinsPage.Visible = false
+	skinsPage.ZIndex = 335
+
+	local pageItems = {}
+	local function setActivePageVisual(activeKey)
+		for _, item in ipairs(pageItems) do
+			local isActive = (item.Key == activeKey)
+			tween(item.Button, 0.18, {
+				BackgroundColor3 = isActive and Color3.fromRGB(68, 54, 28) or THEME.SurfaceHi,
+				BackgroundTransparency = isActive and 0.02 or 0.08,
+			})
+			tween(item.Stroke, 0.18, {
+				Color = isActive and THEME.GoldLight or THEME.GoldCore,
+				Thickness = isActive and 2.5 or 1.5,
+				Transparency = isActive and 0 or 0.25,
+			})
+			tween(item.ActiveBar, 0.18, {
+				BackgroundTransparency = isActive and 0 or 1,
+			})
+			item.TagFrame.BackgroundColor3 = isActive and THEME.GoldCore or Color3.fromRGB(24, 56, 46)
+			item.TagLabel.Text = isActive and ("• " .. L.activeTag) or ("• " .. L.live)
+			item.TagLabel.TextColor3 = isActive and THEME.Obsidian or THEME.Success
+		end
+	end
+
+	local function switchPage(key, name, iconKey, frameToShow)
+		dashboardPage.Visible = (frameToShow == dashboardPage)
+		combatPage.Visible = (frameToShow == combatPage)
+		skinsPage.Visible = (frameToShow == skinsPage)
+		pageTitle.Text = name:upper()
+		pCircleIcon.Image = getIcon(iconKey)
+		setActivePageVisual(key)
+		spawnShockwave(content, THEME.GoldCore)
+	end
+
+	local function addCirclePage(key, titleText, iconName, yOffset, onSelect)
+		local btn = Instance.new("TextButton", pagesHolder)
+		btn.Position = UDim2.fromOffset(0, yOffset)
+		btn.Size = UDim2.new(1, 0, 0, 52)
+		btn.BackgroundColor3 = THEME.SurfaceHi
+		btn.BackgroundTransparency = 0.06
+		btn.Text = ""
+		btn.AutoButtonColor = false
+		btn.Visible = true
+		btn.ZIndex = 340
+		Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 15)
+		local st = Instance.new("UIStroke", btn)
+		st.Color = THEME.GoldCore
+		st.Thickness = 1.6
+		addHeavyGlass4K(btn, 2.8, 22, 341)
+
+		local activeBar = Instance.new("Frame", btn)
+		activeBar.Position = UDim2.fromOffset(0, 9)
+		activeBar.Size = UDim2.new(0, 4, 1, -18)
+		activeBar.BackgroundColor3 = THEME.GoldLight
+		activeBar.BackgroundTransparency = 1
+		activeBar.BorderSizePixel = 0
+		activeBar.ZIndex = 345
+		Instance.new("UICorner", activeBar).CornerRadius = UDim.new(1, 0)
+
+		local circle = Instance.new("Frame", btn)
+		circle.AnchorPoint = Vector2.new(0, 0.5)
+		circle.Position = UDim2.new(0, 10, 0.5, 0)
+		circle.Size = UDim2.fromOffset(36, 36)
+		circle.BackgroundColor3 = THEME.CardBg
+		circle.Active = false
+		circle.ZIndex = 343
+		Instance.new("UICorner", circle).CornerRadius = UDim.new(1, 0)
+		addRoyalSpinStroke(circle, 2.0, 4.2, false)
+
+		local ic = Instance.new("ImageLabel", circle)
+		ic.AnchorPoint = Vector2.new(0.5, 0.5)
+		ic.Position = UDim2.fromScale(0.5, 0.5)
+		ic.Size = UDim2.fromOffset(18, 18)
+		ic.BackgroundTransparency = 1
+		ic.Image = getIcon(iconName)
+		ic.ImageColor3 = THEME.GoldCore
+		ic.Active = false
+		ic.ZIndex = 344
+
+		local lbl = Instance.new("TextLabel", btn)
+		lbl.Position = UDim2.fromOffset(54, 0)
+		lbl.Size = UDim2.new(1, -116, 1, 0)
+		lbl.BackgroundTransparency = 1
+		lbl.Text = titleText
+		lbl.TextColor3 = THEME.GoldLight
+		lbl.Font = Enum.Font.GothamBold
+		lbl.TextSize = 13
+		lbl.TextXAlignment = Enum.TextXAlignment.Left
+		lbl.Active = false
+		lbl.ZIndex = 344
+
+		local pillTag = Instance.new("Frame", btn)
+		pillTag.AnchorPoint = Vector2.new(1, 0.5)
+		pillTag.Position = UDim2.new(1, -8, 0.5, 0)
+		pillTag.Size = UDim2.fromOffset(54, 20)
+		pillTag.BackgroundColor3 = Color3.fromRGB(24, 56, 46)
+		pillTag.Active = false
+		pillTag.ZIndex = 344
+		Instance.new("UICorner", pillTag).CornerRadius = UDim.new(1, 0)
+		local pTagTxt = Instance.new("TextLabel", pillTag)
+		pTagTxt.Size = UDim2.fromScale(1, 1)
+		pTagTxt.BackgroundTransparency = 1
+		pTagTxt.Text = "• " .. L.live
+		pTagTxt.TextColor3 = THEME.Success
+		pTagTxt.Font = Enum.Font.GothamBlack
+		pTagTxt.TextSize = 8
+		pTagTxt.Active = false
+		pTagTxt.ZIndex = 345
+
+		bindClick(btn, function()
+			pressAnim(btn, 0.93)
+			pressAnim(circle, 0.86)
+			spawnShockwave(btn, THEME.GoldCore)
+			if onSelect then onSelect() end
+		end)
+
+		table.insert(pageItems, {
+			Key = key,
+			Button = btn,
+			Stroke = st,
+			ActiveBar = activeBar,
+			TagFrame = pillTag,
+			TagLabel = pTagTxt,
+			Title = titleText,
+		})
+		return btn
+	end
+
+	addCirclePage("dashboard", L.dashboard, "home", 0, function()
+		switchPage("dashboard", L.dashboard, "home", dashboardPage)
+	end)
+
+	addCirclePage("combat", L.combat, "combat", 60, function()
+		switchPage("combat", L.combat, "combat", combatPage)
+	end)
+
+	addCirclePage("skins", L.skins, "skins", 120, function()
+		switchPage("skins", L.skins, "skins", skinsPage)
+	end)
+	setActivePageVisual("dashboard")
+
+	searchBox:GetPropertyChangedSignal("Text"):Connect(function()
+		local q = searchBox.Text:lower()
+		for _, item in ipairs(pageItems) do
+			item.Button.Visible = (q == "") or (item.Title:lower():find(q, 1, true) ~= nil)
+		end
+	end)
+
+	local profileCard = Instance.new("Frame", dashboardPage)
+	profileCard.Position = UDim2.fromOffset(0, 0)
+	profileCard.Size = UDim2.new(1, 0, 0, 96)
+	profileCard.BackgroundColor3 = THEME.Surface
+	profileCard.BackgroundTransparency = 0.06
+	profileCard.ZIndex = 340
+	Instance.new("UICorner", profileCard).CornerRadius = UDim.new(0, 16)
+	local pStroke = Instance.new("UIStroke", profileCard)
+	pStroke.Color = THEME.GoldCore
+	pStroke.Transparency = 0.25
+	addHeavyGlass4K(profileCard, 3.2, 22, 341)
+
+	local avatar = Instance.new("ImageLabel", profileCard)
+	avatar.AnchorPoint = Vector2.new(0, 0.5)
+	avatar.Position = UDim2.new(0, 16, 0.5, 0)
+	avatar.Size = UDim2.fromOffset(66, 66)
+	avatar.BackgroundColor3 = THEME.SurfaceHi
+	avatar.Image = "rbxthumb://type=AvatarHeadShot&id=" .. tostring(LocalPlayer.UserId) .. "&w=150&h=150"
+	avatar.ZIndex = 344
+	Instance.new("UICorner", avatar).CornerRadius = UDim.new(1, 0)
+	addRoyalSpinStroke(avatar, 2.2, 3.2, false)
+
+	local pName = Instance.new("TextLabel", profileCard)
+	pName.Position = UDim2.fromOffset(94, 20)
+	pName.Size = UDim2.new(1, -220, 0, 24)
+	pName.BackgroundTransparency = 1
+	pName.Text = tostring(LocalPlayer.DisplayName) .. " (@" .. tostring(LocalPlayer.Name) .. ")"
+	pName.TextColor3 = THEME.Text
+	pName.Font = Enum.Font.GothamBlack
+	pName.TextSize = 16
+	pName.TextXAlignment = Enum.TextXAlignment.Left
+	pName.ZIndex = 344
+
+	local pGame = Instance.new("TextLabel", profileCard)
+	pGame.Position = UDim2.fromOffset(94, 48)
+	pGame.Size = UDim2.new(1, -220, 0, 20)
+	pGame.BackgroundTransparency = 1
+	pGame.Text = L.gameLbl .. " • ID: " .. tostring(game.PlaceId)
+	pGame.TextColor3 = THEME.Muted
+	pGame.Font = Enum.Font.GothamMedium
+	pGame.TextSize = 12
+	pGame.TextXAlignment = Enum.TextXAlignment.Left
+	pGame.ZIndex = 344
+
+	local timerLbl = Instance.new("TextLabel", profileCard)
+	timerLbl.AnchorPoint = Vector2.new(1, 0.5)
+	timerLbl.Position = UDim2.new(1, -18, 0.5, 0)
+	timerLbl.Size = UDim2.fromOffset(122, 36)
+	timerLbl.BackgroundTransparency = 1
+	timerLbl.Text = "00:00:00"
+	timerLbl.TextColor3 = THEME.GoldLight
+	timerLbl.Font = Enum.Font.GothamBlack
+	timerLbl.TextSize = 21
+	timerLbl.TextXAlignment = Enum.TextXAlignment.Right
+	timerLbl.ZIndex = 344
+
+	local statsCard = Instance.new("Frame", dashboardPage)
+	statsCard.Position = UDim2.fromOffset(0, 110)
+	statsCard.Size = UDim2.new(0.56, -6, 0, 212)
+	statsCard.BackgroundColor3 = THEME.Surface
+	statsCard.BackgroundTransparency = 0.06
+	statsCard.ZIndex = 340
+	Instance.new("UICorner", statsCard).CornerRadius = UDim.new(0, 16)
+	local sStroke = Instance.new("UIStroke", statsCard)
+	sStroke.Color = THEME.GoldCore
+	sStroke.Transparency = 0.25
+	addHeavyGlass4K(statsCard, 3.5, 26, 341)
+
+	local fpsLbl = Instance.new("TextLabel", statsCard)
+	fpsLbl.Position = UDim2.fromOffset(18, 16)
+	fpsLbl.Size = UDim2.new(0.5, -20, 0, 32)
+	fpsLbl.BackgroundTransparency = 1
+	fpsLbl.Text = "60.0 FPS"
+	fpsLbl.TextColor3 = THEME.GoldLight
+	fpsLbl.Font = Enum.Font.GothamBlack
+	fpsLbl.TextSize = 23
+	fpsLbl.TextXAlignment = Enum.TextXAlignment.Left
+	fpsLbl.ZIndex = 344
+
+	local pingLbl = Instance.new("TextLabel", statsCard)
+	pingLbl.Position = UDim2.new(0.5, 0, 0, 16)
+	pingLbl.Size = UDim2.new(0.5, -18, 0, 32)
+	pingLbl.BackgroundTransparency = 1
+	pingLbl.Text = "0 ms"
+	pingLbl.TextColor3 = THEME.GoldCore
+	pingLbl.Font = Enum.Font.GothamBlack
+	pingLbl.TextSize = 21
+	pingLbl.TextXAlignment = Enum.TextXAlignment.Right
+	pingLbl.ZIndex = 344
+
+	local fpsPulseHolder = Instance.new("Frame", statsCard)
+	fpsPulseHolder.Position = UDim2.fromOffset(14, 58)
+	fpsPulseHolder.Size = UDim2.new(1, -28, 0, 62)
+	fpsPulseHolder.BackgroundColor3 = THEME.CardBg
+	fpsPulseHolder.BackgroundTransparency = 0.25
+	fpsPulseHolder.ZIndex = 342
+	Instance.new("UICorner", fpsPulseHolder).CornerRadius = UDim.new(0, 11)
+
+	local fpsBars = {}
+	for i = 1, 26 do
+		local b = Instance.new("Frame", fpsPulseHolder)
+		b.AnchorPoint = Vector2.new(0, 1)
+		b.Position = UDim2.new((i - 1) / 26, 4, 1, -6)
+		b.Size = UDim2.new(1 / 26, -6, 0.35, 0)
+		b.BackgroundColor3 = THEME.GoldLight
+		b.BackgroundTransparency = 0.12
+		b.BorderSizePixel = 0
+		b.ZIndex = 345
+		Instance.new("UICorner", b).CornerRadius = UDim.new(1, 0)
+		table.insert(fpsBars, b)
+	end
+
+	local pingPulseHolder = Instance.new("Frame", statsCard)
+	pingPulseHolder.Position = UDim2.fromOffset(14, 130)
+	pingPulseHolder.Size = UDim2.new(1, -28, 0, 62)
+	pingPulseHolder.BackgroundColor3 = THEME.CardBg
+	pingPulseHolder.BackgroundTransparency = 0.25
+	pingPulseHolder.ZIndex = 342
+	Instance.new("UICorner", pingPulseHolder).CornerRadius = UDim.new(0, 11)
+
+	local pingBars = {}
+	for i = 1, 26 do
+		local b = Instance.new("Frame", pingPulseHolder)
+		b.AnchorPoint = Vector2.new(0, 1)
+		b.Position = UDim2.new((i - 1) / 26, 4, 1, -6)
+		b.Size = UDim2.new(1 / 26, -6, 0.35, 0)
+		b.BackgroundColor3 = THEME.GoldCore
+		b.BackgroundTransparency = 0.12
+		b.BorderSizePixel = 0
+		b.ZIndex = 345
+		Instance.new("UICorner", b).CornerRadius = UDim.new(1, 0)
+		table.insert(pingBars, b)
+	end
+
+	local actionsCard = Instance.new("Frame", dashboardPage)
+	actionsCard.Position = UDim2.new(0.56, 6, 0, 110)
+	actionsCard.Size = UDim2.new(0.44, -6, 0, 212)
+	actionsCard.BackgroundColor3 = THEME.Surface
+	actionsCard.BackgroundTransparency = 0.06
+	actionsCard.ZIndex = 340
+	Instance.new("UICorner", actionsCard).CornerRadius = UDim.new(0, 16)
+	local aStroke = Instance.new("UIStroke", actionsCard)
+	aStroke.Color = THEME.GoldCore
+	aStroke.Transparency = 0.25
+	addHeavyGlass4K(actionsCard, 3.3, 18, 341)
+
+	local function makeDashBtn(text, iconName, yPos, accent, callback)
+		local btn = Instance.new("TextButton", actionsCard)
+		btn.Position = UDim2.fromOffset(14, yPos)
+		btn.Size = UDim2.new(1, -28, 0, 50)
+		btn.BackgroundColor3 = THEME.CardBg
+		btn.BackgroundTransparency = 0.04
+		btn.Text = ""
+		btn.AutoButtonColor = false
+		btn.ZIndex = 345
+		Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 13)
+		local st = Instance.new("UIStroke", btn)
+		st.Color = accent or THEME.Stroke
+		st.Thickness = 1.5
+		addHeavyGlass4K(btn, 3.0, 20, 346)
+
+		local ic = Instance.new("ImageLabel", btn)
+		ic.AnchorPoint = Vector2.new(0, 0.5)
+		ic.Position = UDim2.new(0, 13, 0.5, 0)
+		ic.Size = UDim2.fromOffset(18, 18)
+		ic.BackgroundTransparency = 1
+		ic.Image = getIcon(iconName)
+		ic.ImageColor3 = accent or THEME.GoldCore
+		ic.ZIndex = 348
+
+		local lbl = Instance.new("TextLabel", btn)
+		lbl.Position = UDim2.fromOffset(38, 0)
+		lbl.Size = UDim2.new(1, -46, 1, 0)
+		lbl.BackgroundTransparency = 1
+		lbl.Text = text
+		lbl.TextColor3 = THEME.GoldLight
+		lbl.Font = Enum.Font.GothamBold
+		lbl.TextSize = 13
+		lbl.TextXAlignment = Enum.TextXAlignment.Left
+		lbl.ZIndex = 348
+
+		bindClick(btn, function()
+			pressAnim(btn, 0.95)
+			pcall(callback)
+		end)
+	end
+
+	makeDashBtn(L.reconnect, "refreshcw", 16, THEME.GoldCore, function()
+		notify("Dashboard", L.rejoining, THEME.GoldCore)
+		pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer) end)
+	end)
+
+	makeDashBtn(L.serverHop, "server", 78, THEME.GoldCore, function()
+		notify("Dashboard", L.hopping, THEME.GoldCore)
+		local ok, body = pcall(function()
+			return HttpService:JSONDecode(game:HttpGet("https://games.roblox.com/v1/games/" .. tostring(game.PlaceId) .. "/servers/Public?sortOrder=Asc&limit=25"))
+		end)
+		if ok and body and body.data then
+			for _, srv in ipairs(body.data) do
+				if srv.id ~= game.JobId and (srv.playing or 0) < (srv.maxPlayers or 1) then
+					pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, srv.id, LocalPlayer) end)
+					return
+				end
+			end
+		end
+		pcall(function() TeleportService:Teleport(game.PlaceId, LocalPlayer) end)
+	end)
+
+	makeDashBtn(L.copyDiscord, "copy", 140, THEME.GoldCore, function()
+		local ok = copyToClipboard(DISCORD_INVITE)
+		notify("Discord", ok and L.copied or L.clipFail, ok and THEME.Success or THEME.Error)
+	end)
+
+	-- =================== صفحة السكنات (VX7 SKINS + TABS + K&H + FAVORITES + MOST SEARCHED + MOST USED) ===================
+	local skinControlBox = Instance.new("Frame", skinsPage)
+	skinControlBox.Size = UDim2.new(1, 0, 0, 102)
+	skinControlBox.Position = UDim2.fromOffset(0, 0)
+	skinControlBox.BackgroundColor3 = THEME.Surface
+	skinControlBox.BackgroundTransparency = 0.06
+	skinControlBox.ZIndex = 340
+	Instance.new("UICorner", skinControlBox).CornerRadius = UDim.new(0, 14)
+	local scStroke = Instance.new("UIStroke", skinControlBox)
+	scStroke.Color = THEME.GoldCore
+	scStroke.Transparency = 0.25
+
+	local skinTopRow = Instance.new("Frame", skinControlBox)
+	skinTopRow.Size = UDim2.new(1, -16, 0, 32)
+	skinTopRow.Position = UDim2.fromOffset(8, 6)
+	skinTopRow.BackgroundColor3 = THEME.CardBg
+	skinTopRow.ZIndex = 342
+	Instance.new("UICorner", skinTopRow).CornerRadius = UDim.new(0, 10)
+	local strStroke = Instance.new("UIStroke", skinTopRow)
+	strStroke.Color = THEME.Stroke
+	strStroke.Transparency = 0.45
+
+	local skinUserBox = Instance.new("TextBox", skinTopRow)
+	skinUserBox.Size = UDim2.new(1, -184, 1, 0)
+	skinUserBox.Position = UDim2.fromOffset(10, 0)
+	skinUserBox.BackgroundTransparency = 1
+	skinUserBox.PlaceholderText = "بحث عن سكن أو اكتب اسم حساب Roblox..."
+	skinUserBox.PlaceholderColor3 = THEME.Muted
+	skinUserBox.Text = ""
+	skinUserBox.TextColor3 = THEME.Text
+	skinUserBox.Font = Enum.Font.GothamMedium
+	skinUserBox.TextSize = 11
+	skinUserBox.TextXAlignment = Enum.TextXAlignment.Left
+	skinUserBox.ClearTextOnFocus = false
+	skinUserBox.ZIndex = 344
+
+	local skinResetBtn = Instance.new("TextButton", skinTopRow)
+	skinResetBtn.Size = UDim2.fromOffset(74, 24)
+	skinResetBtn.Position = UDim2.new(1, -176, 0.5, -12)
+	skinResetBtn.BackgroundColor3 = THEME.SurfaceHi
+	skinResetBtn.Text = "RESET"
+	skinResetBtn.TextColor3 = THEME.GoldLight
+	skinResetBtn.Font = Enum.Font.GothamBold
+	skinResetBtn.TextSize = 9
+	skinResetBtn.AutoButtonColor = false
+	skinResetBtn.ZIndex = 345
+	Instance.new("UICorner", skinResetBtn).CornerRadius = UDim.new(0, 8)
+
+	local skinApplyBtn = Instance.new("TextButton", skinTopRow)
+	skinApplyBtn.Size = UDim2.fromOffset(96, 24)
+	skinApplyBtn.Position = UDim2.new(1, -98, 0.5, -12)
+	skinApplyBtn.BackgroundColor3 = THEME.GoldCore
+	skinApplyBtn.Text = "APPLY USER"
+	skinApplyBtn.TextColor3 = THEME.Obsidian
+	skinApplyBtn.Font = Enum.Font.GothamBlack
+	skinApplyBtn.TextSize = 9
+	skinApplyBtn.AutoButtonColor = false
+	skinApplyBtn.ZIndex = 345
+	Instance.new("UICorner", skinApplyBtn).CornerRadius = UDim.new(0, 8)
+
+	-- شريط الخانات الـ 5 داخل صفحة السكنات
+	local subTabsBar = Instance.new("Frame", skinControlBox)
+	subTabsBar.Size = UDim2.new(1, -16, 0, 28)
+	subTabsBar.Position = UDim2.fromOffset(8, 42)
+	subTabsBar.BackgroundTransparency = 1
+	subTabsBar.ZIndex = 343
+
+	local subTabLayout = Instance.new("UIListLayout", subTabsBar)
+	subTabLayout.FillDirection = Enum.FillDirection.Horizontal
+	subTabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	subTabLayout.Padding = UDim.new(0, 5)
+
+	local skinStatusLbl = Instance.new("TextLabel", skinControlBox)
+	skinStatusLbl.Size = UDim2.new(1, -16, 0, 20)
+	skinStatusLbl.Position = UDim2.fromOffset(10, 74)
+	skinStatusLbl.BackgroundTransparency = 1
+	skinStatusLbl.Text = "STATUS: READY  •  ACTIVE SKIN: NONE"
+	skinStatusLbl.TextColor3 = THEME.Muted
+	skinStatusLbl.Font = Enum.Font.GothamBold
+	skinStatusLbl.TextSize = 10
+	skinStatusLbl.TextXAlignment = Enum.TextXAlignment.Left
+	skinStatusLbl.ZIndex = 344
+
+	local skinScrollWrap = Instance.new("Frame", skinsPage)
+	skinScrollWrap.Size = UDim2.new(1, 0, 1, -110)
+	skinScrollWrap.Position = UDim2.fromOffset(0, 110)
+	skinScrollWrap.BackgroundColor3 = THEME.Surface
+	skinScrollWrap.BackgroundTransparency = 0.06
+	skinScrollWrap.ZIndex = 340
+	Instance.new("UICorner", skinScrollWrap).CornerRadius = UDim.new(0, 14)
+	local sswStroke = Instance.new("UIStroke", skinScrollWrap)
+	sswStroke.Color = THEME.GoldCore
+	sswStroke.Transparency = 0.25
+
+	-- حاوية بطاقات السكنات (مصغرة لتصطف جنب بعض وتنزل تحت)
+	local skinScroll = Instance.new("ScrollingFrame", skinScrollWrap)
+	skinScroll.Size = UDim2.new(1, -10, 1, -10)
+	skinScroll.Position = UDim2.fromOffset(5, 5)
+	skinScroll.BackgroundTransparency = 1
+	skinScroll.BorderSizePixel = 0
+	skinScroll.ScrollBarThickness = 4
+	skinScroll.ScrollBarImageColor3 = THEME.GoldCore
+	skinScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	skinScroll.CanvasSize = UDim2.new()
+	skinScroll.ZIndex = 342
+
+	local skinGrid = Instance.new("UIGridLayout", skinScroll)
+	skinGrid.CellSize = UDim2.fromOffset(114, 156)
+	skinGrid.CellPadding = UDim2.fromOffset(8, 8)
+	skinGrid.SortOrder = Enum.SortOrder.LayoutOrder
+	skinGrid.HorizontalAlignment = Enum.HorizontalAlignment.Left
+
+	-- حاوية "أشياء إضافية" (Korblox & Headless)
+	local extrasFrame = Instance.new("Frame", skinScrollWrap)
+	extrasFrame.Size = UDim2.new(1, -16, 1, -16)
+	extrasFrame.Position = UDim2.fromOffset(8, 8)
+	extrasFrame.BackgroundTransparency = 1
+	extrasFrame.Visible = false
+	extrasFrame.ZIndex = 343
+
+	local function makeKHToggleCard(titleTxt, subTxt, yPos)
+		local btn = Instance.new("TextButton", extrasFrame)
+		btn.Size = UDim2.new(1, 0, 0, 58)
+		btn.Position = UDim2.fromOffset(0, yPos)
+		btn.BackgroundColor3 = THEME.CardBg
+		btn.BorderSizePixel = 0
+		btn.Text = ""
+		btn.AutoButtonColor = false
+		btn.ZIndex = 345
+		Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 12)
+		local st = Instance.new("UIStroke", btn)
+		st.Color = THEME.Stroke
+		st.Thickness = 1.4
+
+		local lbl = Instance.new("TextLabel", btn)
+		lbl.Position = UDim2.fromOffset(14, 8)
+		lbl.Size = UDim2.new(1, -120, 0, 22)
+		lbl.BackgroundTransparency = 1
+		lbl.Text = titleTxt
+		lbl.TextColor3 = THEME.GoldLight
+		lbl.Font = Enum.Font.GothamBlack
+		lbl.TextSize = 13
+		lbl.TextXAlignment = Enum.TextXAlignment.Left
+		lbl.ZIndex = 347
+
+		local subL = Instance.new("TextLabel", btn)
+		subL.Position = UDim2.fromOffset(14, 30)
+		subL.Size = UDim2.new(1, -120, 0, 18)
+		subL.BackgroundTransparency = 1
+		subL.Text = subTxt
+		subL.TextColor3 = THEME.Muted
+		subL.Font = Enum.Font.GothamMedium
+		subL.TextSize = 10
+		subL.TextXAlignment = Enum.TextXAlignment.Left
+		subL.ZIndex = 347
+
+		local badge = Instance.new("TextLabel", btn)
+		badge.AnchorPoint = Vector2.new(1, 0.5)
+		badge.Position = UDim2.new(1, -14, 0.5, 0)
+		badge.Size = UDim2.fromOffset(78, 30)
+		badge.BackgroundColor3 = THEME.Surface
+		badge.Text = "OFF"
+		badge.TextColor3 = THEME.Muted
+		badge.Font = Enum.Font.GothamBlack
+		badge.TextSize = 11
+		badge.ZIndex = 348
+		Instance.new("UICorner", badge).CornerRadius = UDim.new(0, 8)
+
+		return btn, st, badge
+	end
+
+	local korbloxBtn, korbloxStroke, korbloxBadge = makeKHToggleCard("KORBLOX", "R6 / R15 Auto + Respawn Sync", 0)
+	local headlessBtn, headlessStroke, headlessBadge = makeKHToggleCard("HEADLESS", "Hide Head + Face + Hats + Respawn Sync", 68)
+
+	local khResetBtn = Instance.new("TextButton", extrasFrame)
+	khResetBtn.Size = UDim2.new(1, 0, 0, 38)
+	khResetBtn.Position = UDim2.fromOffset(0, 136)
+	khResetBtn.BackgroundColor3 = THEME.SurfaceHi
+	khResetBtn.Text = "RESET KORBLOX & HEADLESS"
+	khResetBtn.TextColor3 = THEME.GoldCore
+	khResetBtn.Font = Enum.Font.GothamBlack
+	khResetBtn.TextSize = 11
+	khResetBtn.AutoButtonColor = false
+	khResetBtn.ZIndex = 346
+	Instance.new("UICorner", khResetBtn).CornerRadius = UDim.new(0, 10)
+
+	local khStatusLbl = Instance.new("TextLabel", extrasFrame)
+	khStatusLbl.Size = UDim2.new(1, 0, 0, 26)
+	khStatusLbl.Position = UDim2.fromOffset(0, 182)
+	khStatusLbl.BackgroundTransparency = 1
+	khStatusLbl.Text = "STATUS: READY  •  R6/R15 AUTO"
+	khStatusLbl.TextColor3 = THEME.Muted
+	khStatusLbl.Font = Enum.Font.GothamBold
+	khStatusLbl.TextSize = 10
+	khStatusLbl.TextXAlignment = Enum.TextXAlignment.Left
+	khStatusLbl.ZIndex = 346
+
+	local function refreshKHUI()
+		korbloxBadge.Text = KHState.korblox and "ON" or "OFF"
+		korbloxBadge.BackgroundColor3 = KHState.korblox and Color3.fromRGB(145, 28, 34) or THEME.Surface
+		korbloxBadge.TextColor3 = KHState.korblox and THEME.GoldLight or THEME.Muted
+		korbloxStroke.Color = KHState.korblox and THEME.GoldCore or THEME.Stroke
+
+		headlessBadge.Text = KHState.headless and "ON" or "OFF"
+		headlessBadge.BackgroundColor3 = KHState.headless and Color3.fromRGB(145, 28, 34) or THEME.Surface
+		headlessBadge.TextColor3 = KHState.headless and THEME.GoldLight or THEME.Muted
+		headlessStroke.Color = KHState.headless and THEME.GoldCore or THEME.Stroke
+
+		if KHState.korblox or KHState.headless then
+			local parts = {}
+			if KHState.korblox then table.insert(parts, "KORBLOX") end
+			if KHState.headless then table.insert(parts, "HEADLESS") end
+			khStatusLbl.Text = "ACTIVE: " .. table.concat(parts, " + ")
+			khStatusLbl.TextColor3 = THEME.Success
+		else
+			khStatusLbl.Text = "STATUS: READY  •  R6/R15 AUTO"
+			khStatusLbl.TextColor3 = THEME.Muted
+		end
+	end
+	KHState.onChanged = refreshKHUI
+
+	bindClick(korbloxBtn, function()
+		pressAnim(korbloxBtn, 0.96)
+		KHState.korblox = not KHState.korblox
+		refreshKHUI()
+		syncKHCharLoop()
+		if LocalPlayer.Character then applyKHFeaturesToChar(LocalPlayer.Character) end
+	end)
+
+	bindClick(headlessBtn, function()
+		pressAnim(headlessBtn, 0.96)
+		KHState.headless = not KHState.headless
+		refreshKHUI()
+		syncKHCharLoop()
+		if LocalPlayer.Character then applyKHFeaturesToChar(LocalPlayer.Character) end
+	end)
+
+	bindClick(khResetBtn, function()
+		pressAnim(khResetBtn, 0.96)
+		KHState.korblox = false
+		KHState.headless = false
+		refreshKHUI()
+		syncKHCharLoop()
+		if LocalPlayer.Character then applyKHFeaturesToChar(LocalPlayer.Character) end
+	end)
+
+	local activeSkinTab = "ready"
+	local subTabButtons = {}
+	local skinCards = {}
+	local skinOrbitTargets = {}
+	local nextSkinOrder = 1
+
+	local function setSkinStatus(text, color)
+		skinStatusLbl.Text = text
+		skinStatusLbl.TextColor3 = color or THEME.Muted
+	end
+
+	local function refreshSkinCards()
+		local query = string.lower(skinUserBox.Text or "")
+		local isExtras = (activeSkinTab == "extras")
+		skinScroll.Visible = not isExtras
+		extrasFrame.Visible = isExtras
+
+		local visibleList = {}
+		for _, data in ipairs(skinCards) do
+			local sel = SkinState.active and (SkinState.selectedKey == data.key)
+			data.stroke.Color = sel and THEME.GoldLight or THEME.Stroke
+			data.stroke.Thickness = sel and 1.8 or 1
+			data.stroke.Transparency = sel and 0.05 or 0.45
+			data.frame.BackgroundColor3 = sel and THEME.SurfaceHi or THEME.CardBg
+			data.badge.Visible = sel
+
+			local isFav = SkinState.favorites[data.key] == true
+			data.favBtn.Text = isFav and "★" or "☆"
+			data.favBtn.TextColor3 = isFav and Color3.fromRGB(255, 215, 0) or THEME.Muted
+
+			local matchesQuery = true
+			if query ~= "" then
+				local n = string.lower(data.entry.name)
+				local s = string.lower(data.entry.sub)
+				matchesQuery = (string.find(n, query, 1, true) ~= nil) or (string.find(s, query, 1, true) ~= nil)
+			end
+
+			local show = false
+			if activeSkinTab == "ready" then
+				show = matchesQuery
+			elseif activeSkinTab == "favorites" then
+				show = isFav and matchesQuery
+			elseif activeSkinTab == "searched" then
+				show = (SkinState.searchCounts[data.key] or 0) > 0 and matchesQuery
+			elseif activeSkinTab == "used" then
+				show = (SkinState.useCounts[data.key] or 0) > 0 and matchesQuery
+			end
+
+			data.frame.Visible = show
+			if show then table.insert(visibleList, data) end
+		end
+
+		if activeSkinTab == "searched" then
+			table.sort(visibleList, function(a, b)
+				return (SkinState.searchCounts[a.key] or 0) > (SkinState.searchCounts[b.key] or 0)
+			end)
+		elseif activeSkinTab == "used" then
+			table.sort(visibleList, function(a, b)
+				return (SkinState.useCounts[a.key] or 0) > (SkinState.useCounts[b.key] or 0)
+			end)
+		end
+
+		for idx, data in ipairs(visibleList) do
+			data.frame.LayoutOrder = idx
+			if activeSkinTab == "searched" then
+				data.subLbl.Text = "بحث: " .. tostring(SkinState.searchCounts[data.key] or 0)
+			elseif activeSkinTab == "used" then
+				data.subLbl.Text = "استخدام: " .. tostring(SkinState.useCounts[data.key] or 0)
+			else
+				data.subLbl.Text = data.entry.sub
+			end
+		end
+
+		if SkinState.active and SkinState.selectedEntry then
+			local uses = SkinState.useCounts[SkinState.selectedKey] or 1
+			setSkinStatus("STATUS: APPLIED  •  ACTIVE: " .. tostring(SkinState.selectedEntry.name) .. " (Uses: " .. tostring(uses) .. ")", THEME.Success)
+		else
+			setSkinStatus("STATUS: READY  •  ACTIVE SKIN: NONE", THEME.Muted)
+		end
+	end
+	SkinState.onStateChanged = refreshSkinCards
+
+	local function setSkinTab(tabKey)
+		activeSkinTab = tabKey
+		for k, info in pairs(subTabButtons) do
+			local active = (k == tabKey)
+			info.Btn.BackgroundColor3 = active and THEME.GoldCore or THEME.CardBg
+			info.Btn.TextColor3 = active and THEME.Obsidian or THEME.GoldLight
+		end
+		refreshSkinCards()
+	end
+
+	local tabDefs = {
+		{ key = "ready", label = "سكنات جاهزة" },
+		{ key = "extras", label = "أشياء إضافية" },
+		{ key = "searched", label = "الأكثر بحث" },
+		{ key = "favorites", label = "المفضلة" },
+		{ key = "used", label = "الأكثر استخدام" },
+	}
+	for _, td in ipairs(tabDefs) do
+		local b = Instance.new("TextButton", subTabsBar)
+		b.Size = UDim2.new(0.2, -4, 1, 0)
+		b.BackgroundColor3 = THEME.CardBg
+		b.Text = td.label
+		b.TextColor3 = THEME.GoldLight
+		b.Font = Enum.Font.GothamBlack
+		b.TextSize = 8
+		b.TextTruncate = Enum.TextTruncate.AtEnd
+		b.AutoButtonColor = false
+		b.ZIndex = 345
+		Instance.new("UICorner", b).CornerRadius = UDim.new(0, 7)
+		subTabButtons[td.key] = { Btn = b }
+		bindClick(b, function()
+			pressAnim(b, 0.94)
+			setSkinTab(td.key)
+		end)
+	end
+	setSkinTab("ready")
+
+	local function createSkinCard(key, entry)
+		local card = Instance.new("TextButton", skinScroll)
+		card.LayoutOrder = nextSkinOrder
+		nextSkinOrder += 1
+		card.BackgroundColor3 = THEME.CardBg
+		card.BorderSizePixel = 0
+		card.Text = ""
+		card.AutoButtonColor = false
+		card.ZIndex = 345
+		Instance.new("UICorner", card).CornerRadius = UDim.new(0, 10)
+
+		local cStroke = Instance.new("UIStroke", card)
+		cStroke.Color = THEME.Stroke
+		cStroke.Thickness = 1
+		cStroke.Transparency = 0.45
+
+		local thumbBg = Instance.new("Frame", card)
+		thumbBg.Size = UDim2.new(1, -10, 0, 106)
+		thumbBg.Position = UDim2.fromOffset(5, 5)
+		thumbBg.BackgroundColor3 = THEME.Surface
+		thumbBg.BorderSizePixel = 0
+		thumbBg.ZIndex = 346
+		Instance.new("UICorner", thumbBg).CornerRadius = UDim.new(0, 8)
+
+		local thumb = Instance.new("ViewportFrame", thumbBg)
+		thumb.Size = UDim2.fromScale(1, 1)
+		thumb.BackgroundTransparency = 1
+		thumb.Ambient = Color3.fromRGB(225, 225, 225)
+		thumb.LightColor = Color3.fromRGB(255, 255, 255)
+		thumb.LightDirection = Vector3.new(0, -1, 1)
+		thumb.ZIndex = 347
+
+		local loadingLbl = Instance.new("TextLabel", thumb)
+		loadingLbl.Size = UDim2.fromScale(1, 1)
+		loadingLbl.BackgroundTransparency = 1
+		loadingLbl.Text = "..."
+		loadingLbl.TextColor3 = THEME.Muted
+		loadingLbl.Font = Enum.Font.GothamBold
+		loadingLbl.TextSize = 9
+		loadingLbl.ZIndex = 348
+
+		populateSkinViewportThumbnail(thumb, entry, loadingLbl, skinOrbitTargets, nextSkinOrder * 0.65)
+
+		local favBtn = Instance.new("TextButton", card)
+		favBtn.Size = UDim2.fromOffset(22, 22)
+		favBtn.Position = UDim2.fromOffset(7, 7)
+		favBtn.BackgroundColor3 = THEME.Obsidian
+		favBtn.BackgroundTransparency = 0.25
+		favBtn.Text = "☆"
+		favBtn.TextColor3 = THEME.Muted
+		favBtn.Font = Enum.Font.GothamBlack
+		favBtn.TextSize = 13
+		favBtn.AutoButtonColor = false
+		favBtn.ZIndex = 352
+		Instance.new("UICorner", favBtn).CornerRadius = UDim.new(1, 0)
+
+		bindClick(favBtn, function()
+			SkinState.favorites[key] = not SkinState.favorites[key]
+			refreshSkinCards()
+		end)
+
+		local nameLbl = Instance.new("TextLabel", card)
+		nameLbl.Size = UDim2.new(1, -10, 0, 16)
+		nameLbl.Position = UDim2.fromOffset(5, 115)
+		nameLbl.BackgroundTransparency = 1
+		nameLbl.Text = entry.name
+		nameLbl.TextColor3 = THEME.GoldLight
+		nameLbl.Font = Enum.Font.GothamBlack
+		nameLbl.TextSize = 9
+		nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+		nameLbl.TextTruncate = Enum.TextTruncate.AtEnd
+		nameLbl.ZIndex = 348
+
+		local subLbl = Instance.new("TextLabel", card)
+		subLbl.Size = UDim2.new(1, -10, 0, 14)
+		subLbl.Position = UDim2.fromOffset(5, 133)
+		subLbl.BackgroundTransparency = 1
+		subLbl.Text = entry.sub
+		subLbl.TextColor3 = THEME.Muted
+		subLbl.Font = Enum.Font.GothamMedium
+		subLbl.TextSize = 8
+		subLbl.TextXAlignment = Enum.TextXAlignment.Left
+		subLbl.TextTruncate = Enum.TextTruncate.AtEnd
+		subLbl.ZIndex = 348
+
+		local badge = Instance.new("TextLabel", card)
+		badge.Size = UDim2.fromOffset(26, 15)
+		badge.Position = UDim2.new(1, -7, 0, 7)
+		badge.AnchorPoint = Vector2.new(1, 0)
+		badge.BackgroundColor3 = THEME.GoldCore
+		badge.Text = "ON"
+		badge.TextColor3 = THEME.Obsidian
+		badge.Font = Enum.Font.GothamBlack
+		badge.TextSize = 7
+		badge.Visible = false
+		badge.ZIndex = 350
+		Instance.new("UICorner", badge).CornerRadius = UDim.new(0, 5)
+
+		bindClick(card, function()
+			pressAnim(card, 0.95)
+			applySkinEntry(key, entry, false)
+			refreshSkinCards()
+		end)
+
+		local item = {key = key, frame = card, stroke = cStroke, badge = badge, favBtn = favBtn, subLbl = subLbl, entry = entry}
+		table.insert(skinCards, item)
+		return item
+	end
+
+	for i, skin in ipairs(VX7_SKINS) do
+		createSkinCard("skin_" .. i, {
+			index = i,
+			name = skin.name,
+			sub = skin.sub,
+			username = skin.username,
+			asset = skin.asset,
+		})
+	end
+
+	local function recordSearchMatches(rawText)
+		local q = string.lower(string.match(rawText or "", "^%s*(.-)%s*$") or "")
+		if q == "" then return end
+		for _, data in ipairs(skinCards) do
+			local n = string.lower(data.entry.name)
+			local s = string.lower(data.entry.sub)
+			if string.find(n, q, 1, true) or string.find(s, q, 1, true) then
+				SkinState.searchCounts[data.key] = (SkinState.searchCounts[data.key] or 0) + 1
+			end
+		end
+	end
+
+	local function applySkinUsername(rawName)
+		local username = string.match(rawName or "", "^%s*(.-)%s*$")
+		if username == "" then
+			refreshSkinCards()
+			return
+		end
+
+		recordSearchMatches(username)
+
+		local key = "user_" .. string.lower(username)
+		for _, c in ipairs(skinCards) do
+			if c.key == key then
+				SkinState.searchCounts[key] = (SkinState.searchCounts[key] or 0) + 1
+				applySkinEntry(c.key, c.entry, false)
+				refreshSkinCards()
+				return
+			end
+		end
+
+		skinApplyBtn.Text = "LOADING..."
+		setSkinStatus("STATUS: FETCHING USER (" .. username .. ")...", THEME.GoldCore)
+
+		task.spawn(function()
+			local data, err = fetchUserAvatarData(username)
+			if not data then
+				skinApplyBtn.Text = "NOT FOUND"
+				setSkinStatus("STATUS: " .. tostring(err or "USER NOT FOUND"), THEME.Error)
+				task.delay(1.5, function()
+					if skinApplyBtn.Parent then skinApplyBtn.Text = "APPLY USER" end
+				end)
+				return
+			end
+
+			local entry = {
+				name = username,
+				sub = "ID: " .. tostring(data.userId),
+				username = username,
+			}
+			createSkinCard(key, entry)
+			SkinState.searchCounts[key] = (SkinState.searchCounts[key] or 0) + 1
+			applySkinEntry(key, entry, false)
+			refreshSkinCards()
+			skinApplyBtn.Text = "APPLIED"
+			task.delay(1.2, function()
+				if skinApplyBtn.Parent then skinApplyBtn.Text = "APPLY USER" end
+			end)
+		end)
+	end
+
+	bindClick(skinApplyBtn, function()
+		pressAnim(skinApplyBtn, 0.94)
+		applySkinUsername(skinUserBox.Text)
+	end)
+
+	bindClick(skinResetBtn, function()
+		pressAnim(skinResetBtn, 0.94)
+		stopSkin()
+		refreshSkinCards()
+	end)
+
+	skinUserBox.FocusLost:Connect(function(enterPressed)
+		if skinUserBox.Text ~= "" then
+			recordSearchMatches(skinUserBox.Text)
+			refreshSkinCards()
+		end
+		if enterPressed and skinUserBox.Text ~= "" then
+			applySkinUsername(skinUserBox.Text)
+		end
+	end)
+
+	skinUserBox:GetPropertyChangedSignal("Text"):Connect(function()
+		refreshSkinCards()
+	end)
+
+	-- =================== الكومبات ===================
+	local function addMythicSlider(parent, yPos, labelText, minVal, maxVal, defaultVal, suffix, accentColor, onChanged)
+		local val = math.clamp(defaultVal, minVal, maxVal)
+		local accent = accentColor or THEME.GoldCore
+
+		local row = Instance.new("Frame", parent)
+		row.Position = UDim2.fromOffset(16, yPos)
+		row.Size = UDim2.new(1, -32, 0, 44)
+		row.BackgroundColor3 = THEME.CardBg
+		row.BackgroundTransparency = 0.14
+		row.ZIndex = 345
+		Instance.new("UICorner", row).CornerRadius = UDim.new(0, 11)
+		local rStroke = Instance.new("UIStroke", row)
+		rStroke.Color = accent
+		rStroke.Thickness = 1.1
+		rStroke.Transparency = 0.45
+
+		local lbl = Instance.new("TextLabel", row)
+		lbl.Position = UDim2.fromOffset(12, 5)
+		lbl.Size = UDim2.new(0.62, 0, 0, 16)
+		lbl.BackgroundTransparency = 1
+		lbl.Text = labelText
+		lbl.TextColor3 = accentColor and THEME.BlackZoneLight or THEME.GoldLight
+		lbl.Font = Enum.Font.GothamBold
+		lbl.TextSize = 11
+		lbl.TextXAlignment = Enum.TextXAlignment.Left
+		lbl.ZIndex = 347
+
+		local valLbl = Instance.new("TextLabel", row)
+		valLbl.Position = UDim2.new(0.62, 0, 0, 5)
+		valLbl.Size = UDim2.new(0.38, -12, 0, 16)
+		valLbl.BackgroundTransparency = 1
+		valLbl.Text = string.format("%.1f", val) .. (suffix or "")
+		valLbl.TextColor3 = accent
+		valLbl.Font = Enum.Font.GothamBlack
+		valLbl.TextSize = 11
+		valLbl.TextXAlignment = Enum.TextXAlignment.Right
+		valLbl.ZIndex = 347
+
+		local track = Instance.new("TextButton", row)
+		track.Position = UDim2.fromOffset(12, 27)
+		track.Size = UDim2.new(1, -24, 0, 10)
+		track.BackgroundColor3 = THEME.Surface
+		track.Text = ""
+		track.AutoButtonColor = false
+		track.ZIndex = 348
+		Instance.new("UICorner", track).CornerRadius = UDim.new(1, 0)
+
+		local pct = (val - minVal) / math.max(maxVal - minVal, 0.0001)
+		local fill = Instance.new("Frame", track)
+		fill.Size = UDim2.new(pct, 0, 1, 0)
+		fill.BackgroundColor3 = accent
+		fill.BorderSizePixel = 0
+		fill.ZIndex = 349
+		Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
+
+		local knob = Instance.new("Frame", track)
+		knob.AnchorPoint = Vector2.new(0.5, 0.5)
+		knob.Position = UDim2.new(pct, 0, 0.5, 0)
+		knob.Size = UDim2.fromOffset(16, 16)
+		knob.BackgroundColor3 = accentColor and THEME.BlackZoneLight or THEME.GoldLight
+		knob.ZIndex = 350
+		Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0)
+		local kStroke = Instance.new("UIStroke", knob)
+		kStroke.Color = THEME.Obsidian
+		kStroke.Thickness = 1.6
+
+		local dragging = false
+		local function setFromX(absX)
+			local p = math.clamp((absX - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1)
+			local raw = minVal + (maxVal - minVal) * p
+			val = math.floor(raw * 10 + 0.5) / 10
+			local realP = (val - minVal) / math.max(maxVal - minVal, 0.0001)
+			fill.Size = UDim2.new(realP, 0, 1, 0)
+			knob.Position = UDim2.new(realP, 0, 0.5, 0)
+			valLbl.Text = string.format("%.1f", val) .. (suffix or "")
+			if onChanged then onChanged(val) end
+		end
+
+		track.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				dragging = true
+				setFromX(input.Position.X)
+			end
+		end)
+		UserInputService.InputChanged:Connect(function(input)
+			if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+				setFromX(input.Position.X)
+			end
+		end)
+		UserInputService.InputEnded:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				dragging = false
+			end
+		end)
+
+		return {
+			Get = function() return val end,
+			Set = function(newVal)
+				val = math.clamp(newVal, minVal, maxVal)
+				local realP = (val - minVal) / math.max(maxVal - minVal, 0.0001)
+				fill.Size = UDim2.new(realP, 0, 1, 0)
+				knob.Position = UDim2.new(realP, 0, 0.5, 0)
+				valLbl.Text = string.format("%.1f", val) .. (suffix or "")
+				if onChanged then onChanged(val) end
+			end,
+		}
+	end
+
+	local combatZones = {}
+	local function layoutCombatZones()
+		local y = 6
+		for _, z in ipairs(combatZones) do
+			z.Wrapper.Position = UDim2.fromOffset(0, y)
+			local h = z.IsCollapsed() and 38 or z.TotalHeight
+			z.Wrapper.Size = UDim2.new(1, 0, 0, h)
+			y += h + 12
+		end
+		combatPage.CanvasSize = UDim2.new(0, 0, 0, y + 16)
+	end
+
+	local function createMythicFeatureZone(parent, opts)
+		local enabled = false
+		local collapsed = false
+		local bodyHeight = opts.BodyHeight or 106
+		local totalHeight = 46 + bodyHeight
+		local accent = opts.AccentColor or THEME.GoldCore
+		local lightAccent = opts.LightColor or THEME.GoldLight
+		local isBlack = opts.IsBlackZone == true
+
+		local wrapper = Instance.new("Frame", parent)
+		wrapper.Name = "Zone_" .. (opts.ZoneTitle or "Feature")
+		wrapper.Position = UDim2.fromOffset(0, opts.YPos or 0)
+		wrapper.Size = UDim2.new(1, 0, 0, totalHeight)
+		wrapper.BackgroundTransparency = 1
+		wrapper.Visible = true
+		wrapper.ZIndex = 342
+
+		local zoneBanner = Instance.new("Frame", wrapper)
+		zoneBanner.Size = UDim2.new(1, 0, 0, 38)
+		zoneBanner.BackgroundColor3 = isBlack and Color3.fromRGB(8, 8, 10) or (opts.AccentColor and Color3.fromRGB(36, 12, 16) or Color3.fromRGB(16, 16, 20))
+		zoneBanner.ZIndex = 344
+		Instance.new("UICorner", zoneBanner).CornerRadius = UDim.new(0, 12)
+		local zStroke = Instance.new("UIStroke", zoneBanner)
+		zStroke.Color = accent
+		zStroke.Thickness = 1.8
+		addHeavyGlass4K(zoneBanner, 3.0, 22, 345, lightAccent)
+
+		local zIcon = Instance.new("ImageLabel", zoneBanner)
+		zIcon.AnchorPoint = Vector2.new(0, 0.5)
+		zIcon.Position = UDim2.new(0, 12, 0.5, 0)
+		zIcon.Size = UDim2.fromOffset(20, 20)
+		zIcon.BackgroundTransparency = 1
+		zIcon.Image = opts.IconId or CAMERA_ICON
+		zIcon.ImageColor3 = lightAccent
+		zIcon.ZIndex = 347
+
+		local zTitle = Instance.new("TextLabel", zoneBanner)
+		zTitle.Position = UDim2.fromOffset(38, 0)
+		zTitle.Size = UDim2.new(1, -120, 1, 0)
+		zTitle.BackgroundTransparency = 1
+		zTitle.Text = opts.ZoneTitle or "Bomb Assist"
+		zTitle.TextColor3 = lightAccent
+		zTitle.Font = Enum.Font.GothamBlack
+		zTitle.TextSize = 14
+		zTitle.TextXAlignment = Enum.TextXAlignment.Left
+		zTitle.ZIndex = 347
+
+		local minusBtn = Instance.new("TextButton", zoneBanner)
+		minusBtn.AnchorPoint = Vector2.new(1, 0.5)
+		minusBtn.Position = UDim2.new(1, -8, 0.5, 0)
+		minusBtn.Size = UDim2.fromOffset(26, 26)
+		minusBtn.BackgroundColor3 = THEME.CardBg
+		minusBtn.Text = "-"
+		minusBtn.TextColor3 = lightAccent
+		minusBtn.Font = Enum.Font.GothamBlack
+		minusBtn.TextSize = 18
+		minusBtn.AutoButtonColor = false
+		minusBtn.ZIndex = 348
+		Instance.new("UICorner", minusBtn).CornerRadius = UDim.new(0, 8)
+		local mStroke = Instance.new("UIStroke", minusBtn)
+		mStroke.Color = accent
+		mStroke.Thickness = 1.2
+
+		local bodyCard = Instance.new("Frame", wrapper)
+		bodyCard.Position = UDim2.fromOffset(0, 46)
+		bodyCard.Size = UDim2.new(1, 0, 0, bodyHeight)
+		bodyCard.BackgroundColor3 = isBlack and THEME.BlackZone or (opts.AccentColor and Color3.fromRGB(22, 11, 14) or THEME.Surface)
+		bodyCard.BackgroundTransparency = isBlack and 0.02 or 0.06
+		bodyCard.ZIndex = 343
+		Instance.new("UICorner", bodyCard).CornerRadius = UDim.new(0, 15)
+		local bStroke = Instance.new("UIStroke", bodyCard)
+		bStroke.Color = accent
+		bStroke.Thickness = 1.6
+		bStroke.Transparency = 0.15
+		addHeavyGlass4K(bodyCard, 3.4, 18, 344, lightAccent)
+
+		local nameLbl = Instance.new("TextLabel", bodyCard)
+		nameLbl.Position = UDim2.fromOffset(16, 16)
+		nameLbl.Size = UDim2.new(1, -195, 0, 26)
+		nameLbl.BackgroundTransparency = 1
+		nameLbl.Text = opts.Name or "Bomb Assist"
+		nameLbl.TextColor3 = THEME.Text
+		nameLbl.Font = Enum.Font.GothamBlack
+		nameLbl.TextSize = 15
+		nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+		nameLbl.ZIndex = 347
+
+		local statusLbl = Instance.new("TextLabel", bodyCard)
+		statusLbl.Position = UDim2.fromOffset(16, 48)
+		statusLbl.Size = UDim2.new(1, -195, 0, 24)
+		statusLbl.BackgroundTransparency = 1
+		statusLbl.Text = opts.StatusText or "Status: STANDBY"
+		statusLbl.TextColor3 = THEME.Muted
+		statusLbl.Font = Enum.Font.GothamBold
+		statusLbl.TextSize = 12
+		statusLbl.TextXAlignment = Enum.TextXAlignment.Left
+		statusLbl.ZIndex = 347
+
+		local mythicSwitch = Instance.new("TextButton", bodyCard)
+		mythicSwitch.AnchorPoint = Vector2.new(1, 0)
+		mythicSwitch.Position = UDim2.new(1, -16, 0, 20)
+		mythicSwitch.Size = UDim2.fromOffset(156, 54)
+		mythicSwitch.BackgroundColor3 = isBlack and Color3.fromRGB(16, 16, 19) or Color3.fromRGB(22, 22, 27)
+		mythicSwitch.Text = ""
+		mythicSwitch.AutoButtonColor = false
+		mythicSwitch.ZIndex = 350
+		Instance.new("UICorner", mythicSwitch).CornerRadius = UDim.new(1, 0)
+		addRoyalSpinStroke(mythicSwitch, 2.4, 3.6, false, opts.AccentColor)
+
+		local energyBar = Instance.new("Frame", mythicSwitch)
+		energyBar.Size = UDim2.new(0, 0, 1, 0)
+		energyBar.BackgroundColor3 = accent
+		energyBar.BackgroundTransparency = 0.22
+		energyBar.BorderSizePixel = 0
+		energyBar.ZIndex = 351
+		Instance.new("UICorner", energyBar).CornerRadius = UDim.new(1, 0)
+
+		local modeLbl = Instance.new("TextLabel", mythicSwitch)
+		modeLbl.Position = UDim2.fromOffset(16, 0)
+		modeLbl.Size = UDim2.new(0, 86, 1, 0)
+		modeLbl.BackgroundTransparency = 1
+		modeLbl.Text = "STANDBY"
+		modeLbl.TextColor3 = THEME.Muted
+		modeLbl.Font = Enum.Font.GothamBlack
+		modeLbl.TextSize = 12
+		modeLbl.TextXAlignment = Enum.TextXAlignment.Left
+		modeLbl.ZIndex = 353
+
+		local coreOrbit = Instance.new("Frame", mythicSwitch)
+		coreOrbit.AnchorPoint = Vector2.new(1, 0.5)
+		coreOrbit.Position = UDim2.new(1, -108, 0.5, 0)
+		coreOrbit.Size = UDim2.fromOffset(40, 40)
+		coreOrbit.BackgroundColor3 = Color3.fromRGB(36, 35, 42)
+		coreOrbit.ZIndex = 353
+		Instance.new("UICorner", coreOrbit).CornerRadius = UDim.new(1, 0)
+		addRoyalSpinStroke(coreOrbit, 2.2, 5.5, true, opts.AccentColor)
+
+		local coreDot = Instance.new("Frame", coreOrbit)
+		coreDot.AnchorPoint = Vector2.new(0.5, 0.5)
+		coreDot.Position = UDim2.fromScale(0.5, 0.5)
+		coreDot.Size = UDim2.fromOffset(14, 14)
+		coreDot.BackgroundColor3 = accent
+		coreDot.ZIndex = 354
+		Instance.new("UICorner", coreDot).CornerRadius = UDim.new(1, 0)
+
+		local zoneObj = {
+			Wrapper = wrapper,
+			BodyCard = bodyCard,
+			StatusLabel = statusLbl,
+			TotalHeight = totalHeight,
+			IsCollapsed = function() return collapsed end,
+			IsEnabled = function() return enabled end,
+			SetState = nil,
+		}
+		table.insert(combatZones, zoneObj)
+
+		bindClick(minusBtn, function()
+			collapsed = not collapsed
+			minusBtn.Text = collapsed and "+" or "-"
+			bodyCard.Visible = not collapsed
+			layoutCombatZones()
+		end)
+
+		local function applySwitchVisual(state)
+			enabled = state
+			if enabled then
+				modeLbl.Text = "ARMED"
+				modeLbl.TextColor3 = lightAccent
+				energyBar.Size = UDim2.new(1, 0, 1, 0)
+				energyBar.BackgroundColor3 = accent
+				energyBar.BackgroundTransparency = 0.28
+				coreOrbit.Position = UDim2.new(1, -8, 0.5, 0)
+				coreOrbit.BackgroundColor3 = accent
+				coreDot.Size = UDim2.fromOffset(18, 18)
+				coreDot.BackgroundColor3 = THEME.Obsidian
+				bStroke.Color = isBlack and THEME.BlackZoneLight or (opts.AccentColor and THEME.Crimson or THEME.Success)
+				bStroke.Transparency = 0.05
+			else
+				modeLbl.Text = "STANDBY"
+				modeLbl.TextColor3 = THEME.Muted
+				energyBar.Size = UDim2.new(0, 0, 1, 0)
+				energyBar.BackgroundTransparency = 0.85
+				coreOrbit.Position = UDim2.new(1, -108, 0.5, 0)
+				coreOrbit.BackgroundColor3 = Color3.fromRGB(36, 35, 42)
+				coreDot.Size = UDim2.fromOffset(14, 14)
+				coreDot.BackgroundColor3 = accent
+				bStroke.Color = accent
+				bStroke.Transparency = 0.15
+			end
+			if opts.OnToggle then opts.OnToggle(enabled, statusLbl) end
+		end
+
+		zoneObj.SetState = function(state)
+			applySwitchVisual(state == true)
+		end
+
+		local function toggleZone()
+			playSfx(CLICK_SOUND, 1, 0, 1.05)
+			applySwitchVisual(not enabled)
+		end
+		mythicSwitch.MouseButton1Click:Connect(toggleZone)
+		mythicSwitch.Activated:Connect(toggleZone)
+
+		return zoneObj
+	end
+
+	-- 1) BOMB ASSIST
+	local bombAssistEnabled = false
+	local bombAssistSmooth = 0.65
+	local bombRange = 120
+	local camBoostEnabled = false
+	local heldFallbackEnabled = true
+	local bombZone
+
+	local bombCard = createFalconCard("bomb", {
+		Title = "TEAM POWER BOMB ASSIST",
+		ShortName = "BOMB ASSIST",
+		Accent = THEME.GoldCore,
+		LightAccent = THEME.GoldLight,
+		DefaultPos = UDim2.fromOffset(24, 195),
+		Stat1Label = "POWER: 65%",
+		Stat2Label = "RANGE: 120",
+		OnToggle = function()
+			if bombZone then bombZone.SetState(not bombAssistEnabled) end
+		end,
+		OnCycleStat1 = function()
+			local steps = { 0.35, 0.65, 0.85, 1.0 }
+			local idx = 1
+			for i, v in ipairs(steps) do
+				if math.abs(v - bombAssistSmooth) < 0.08 then idx = (i % #steps) + 1 break end
+			end
+			bombAssistSmooth = steps[idx]
+			bombCard.SetStats("POWER: " .. math.floor(bombAssistSmooth * 100) .. "%", nil)
+			notify("Bomb Assist", "Power: " .. math.floor(bombAssistSmooth * 100) .. "%", THEME.GoldCore)
+		end,
+		OnCycleStat2 = function()
+			local steps = { 80, 120, 160, 220 }
+			local idx = 1
+			for i, v in ipairs(steps) do
+				if v == bombRange then idx = (i % #steps) + 1 break end
+			end
+			bombRange = steps[idx]
+			bombCard.SetStats(nil, "RANGE: " .. tostring(bombRange))
+			notify("Bomb Assist", "Range: " .. tostring(bombRange), THEME.GoldCore)
+		end,
+	})
+
+	bombZone = createMythicFeatureZone(combatPage, {
+		YPos = 6,
+		BodyHeight = 228,
+		ZoneTitle = "Bomb Assist",
+		Name = "Natural Delivery Turn (Bomb + Move)",
+		IconId = CAMERA_ICON,
+		StatusText = "Status: STANDBY",
+		OnToggle = function(state, statusLbl)
+			bombAssistEnabled = state
+			statusLbl.Text = state and "Status: ARMED" or "Status: STANDBY"
+			statusLbl.TextColor3 = state and THEME.Success or THEME.Muted
+			bombCard.Show()
+			bombCard.SetState(state)
+		end,
+	})
+
+	addMythicSlider(bombZone.BodyCard, 86, "Turn Smoothness (تضييق اللف)", 0.1, 1.0, 0.65, "", nil, function(v)
+		bombAssistSmooth = v
+		bombCard.SetStats("POWER: " .. math.floor(v * 100) .. "%", nil)
+	end)
+
+	local camBoostBtn = Instance.new("TextButton", bombZone.BodyCard)
+	camBoostBtn.Position = UDim2.fromOffset(16, 144)
+	camBoostBtn.Size = UDim2.new(0.5, -22, 0, 42)
+	camBoostBtn.BackgroundColor3 = THEME.CardBg
+	camBoostBtn.Text = "Cam Response: OFF"
+	camBoostBtn.TextColor3 = THEME.GoldLight
+	camBoostBtn.Font = Enum.Font.GothamBlack
+	camBoostBtn.TextSize = 11
+	camBoostBtn.AutoButtonColor = false
+	camBoostBtn.ZIndex = 350
+	Instance.new("UICorner", camBoostBtn).CornerRadius = UDim.new(0, 11)
+	local camBStroke = Instance.new("UIStroke", camBoostBtn)
+	camBStroke.Color = THEME.GoldCore
+	camBStroke.Thickness = 1.3
+
+	local charBoostBtn = Instance.new("TextButton", bombZone.BodyCard)
+	charBoostBtn.Position = UDim2.new(0.5, 6, 0, 144)
+	charBoostBtn.Size = UDim2.new(0.5, -22, 0, 42)
+	charBoostBtn.BackgroundColor3 = THEME.CardBg
+	charBoostBtn.Text = "Any Tool: ON"
+	charBoostBtn.TextColor3 = THEME.Success
+	charBoostBtn.Font = Enum.Font.GothamBlack
+	charBoostBtn.TextSize = 11
+	charBoostBtn.AutoButtonColor = false
+	charBoostBtn.ZIndex = 350
+	Instance.new("UICorner", charBoostBtn).CornerRadius = UDim.new(0, 11)
+	local charBStroke = Instance.new("UIStroke", charBoostBtn)
+	charBStroke.Color = THEME.Success
+	charBStroke.Thickness = 1.3
+
+	bindClick(camBoostBtn, function()
+		pressAnim(camBoostBtn, 0.94)
+		camBoostEnabled = not camBoostEnabled
+		camBoostBtn.Text = camBoostEnabled and "Cam Response: ON" or "Cam Response: OFF"
+		camBStroke.Color = camBoostEnabled and THEME.Success or THEME.GoldCore
+		applyCameraResponseBoost(camBoostEnabled)
+	end)
+
+	bindClick(charBoostBtn, function()
+		pressAnim(charBoostBtn, 0.94)
+		heldFallbackEnabled = not heldFallbackEnabled
+		charBoostBtn.Text = heldFallbackEnabled and "Any Tool: ON" or "Any Tool: OFF"
+		charBStroke.Color = heldFallbackEnabled and THEME.Success or THEME.GoldCore
+		charBoostBtn.TextColor3 = heldFallbackEnabled and THEME.Success or THEME.GoldLight
+		applyCharacterResponseBoost(true)
+	end)
+
+	-- 2) AIM ASSIST
+	local aimAssistEnabled = false
+	local aimAssistStrength = 0.6
+	local aimRange = 110
+	local aimZone
+
+	local aimCard = createFalconCard("aim", {
+		Title = "TEAM POWER AIM ASSIST",
+		ShortName = "AIM ASSIST",
+		Accent = THEME.Crimson,
+		LightAccent = THEME.CrimsonLight,
+		DefaultPos = UDim2.fromOffset(290, 195),
+		Stat1Label = "POWER: 60%",
+		Stat2Label = "RANGE: 110",
+		OnToggle = function()
+			if aimZone then aimZone.SetState(not aimAssistEnabled) end
+		end,
+		OnCycleStat1 = function()
+			local steps = { 0.35, 0.6, 0.85, 1.0 }
+			local idx = 1
+			for i, v in ipairs(steps) do
+				if math.abs(v - aimAssistStrength) < 0.08 then idx = (i % #steps) + 1 break end
+			end
+			aimAssistStrength = steps[idx]
+			aimCard.SetStats("POWER: " .. math.floor(aimAssistStrength * 100) .. "%", nil)
+			notify("Aim Assist", "Power: " .. math.floor(aimAssistStrength * 100) .. "%", THEME.Crimson)
+		end,
+		OnCycleStat2 = function()
+			local steps = { 70, 110, 150, 200 }
+			local idx = 1
+			for i, v in ipairs(steps) do
+				if v == aimRange then idx = (i % #steps) + 1 break end
+			end
+			aimRange = steps[idx]
+			aimCard.SetStats(nil, "RANGE: " .. tostring(aimRange))
+			notify("Aim Assist", "Range: " .. tostring(aimRange), THEME.Crimson)
+		end,
+	})
+
+	aimZone = createMythicFeatureZone(combatPage, {
+		YPos = 290,
+		BodyHeight = 148,
+		ZoneTitle = "Aim Assist",
+		Name = "Camera Soft-Track (Enemy Only • Bomb)",
+		IconId = COMBAT_ICON,
+		AccentColor = THEME.Crimson,
+		LightColor = THEME.CrimsonLight,
+		StatusText = "Status: STANDBY",
+		OnToggle = function(state, statusLbl)
+			aimAssistEnabled = state
+			statusLbl.Text = state and "Status: ARMED" or "Status: STANDBY"
+			statusLbl.TextColor3 = state and THEME.CrimsonLight or THEME.Muted
+			aimCard.Show()
+			aimCard.SetState(state)
+		end,
+	})
+
+	addMythicSlider(aimZone.BodyCard, 86, "Aim Softness (تضييق التتبع)", 0.1, 1.0, 0.6, "", THEME.Crimson, function(v)
+		aimAssistStrength = v
+		aimCard.SetStats("POWER: " .. math.floor(v * 100) .. "%", nil)
+	end)
+
+	-- 3) JOYSTICK ASSIST
+	local joyAssistEnabled = false
+	local joyAssistPower = 0.95
+	local joyRange = 160
+	local joyZone
+
+	local joyCard = createFalconCard("joy", {
+		Title = "TEAM POWER JOYSTICK",
+		ShortName = "JOYSTICK",
+		Accent = THEME.Crimson,
+		LightAccent = THEME.CrimsonLight,
+		DefaultPos = UDim2.fromOffset(24, 380),
+		Stat1Label = "POWER: 95%",
+		Stat2Label = "RANGE: 160",
+		OnToggle = function()
+			if joyZone then joyZone.SetState(not joyAssistEnabled) end
+		end,
+		OnCycleStat1 = function()
+			local steps = { 0.55, 0.75, 0.95, 1.0 }
+			local idx = 1
+			for i, v in ipairs(steps) do
+				if math.abs(v - joyAssistPower) < 0.08 then idx = (i % #steps) + 1 break end
+			end
+			joyAssistPower = steps[idx]
+			joyCard.SetStats("POWER: " .. math.floor(joyAssistPower * 100) .. "%", nil)
+			notify("Joystick Assist", "Power: " .. math.floor(joyAssistPower * 100) .. "%", THEME.Crimson)
+		end,
+		OnCycleStat2 = function()
+			local steps = { 100, 160, 220 }
+			local idx = 1
+			for i, v in ipairs(steps) do
+				if v == joyRange then idx = (i % #steps) + 1 break end
+			end
+			joyRange = steps[idx]
+			joyCard.SetStats(nil, "RANGE: " .. tostring(joyRange))
+			notify("Joystick Assist", "Range: " .. tostring(joyRange), THEME.Crimson)
+		end,
+	})
+
+	joyZone = createMythicFeatureZone(combatPage, {
+		YPos = 494,
+		BodyHeight = 148,
+		ZoneTitle = "Joystick Assist",
+		Name = "Bomb-Only Thumbstick + Chase",
+		IconId = getIcon("move"),
+		AccentColor = THEME.Crimson,
+		LightColor = THEME.CrimsonLight,
+		StatusText = "Status: STANDBY",
+		OnToggle = function(state, statusLbl)
+			joyAssistEnabled = state
+			if not state then syncRealRobloxThumbstick(0, 0, false) end
+			statusLbl.Text = state and "Status: ARMED (Bomb Only)" or "Status: STANDBY"
+			statusLbl.TextColor3 = state and THEME.CrimsonLight or THEME.Muted
+			joyCard.Show()
+			joyCard.SetState(state)
+		end,
+	})
+
+	addMythicSlider(joyZone.BodyCard, 86, "Joystick Pull (تضييق السحب)", 0.2, 1.0, 0.95, "", THEME.Crimson, function(v)
+		joyAssistPower = v
+		joyCard.SetStats("POWER: " .. math.floor(v * 100) .. "%", nil)
+	end)
+
+	-- 4) AUTO HOLD (مضيق السكنات)
+	local autoHoldEnabled = false
+	local orbitDistance = 7.5
+	local deliverAtSeconds = 4.0
+	local bombHoldElapsed = 0
+	local bombTotalWindow = 12.0
+	local flickLinkedToHold = false
+	local lastVelPulse = 0
+	local orbitAngle = 0
+	local flickDirSign = 1
+	local autoHoldZone
+	local orbitSlider
+	local deliverSlider
+	local flickLinkBtn
+	local flStroke
+	local flickCard
+
+	local holdCard = createFalconCard("hold", {
+		Title = "TEAM POWER AUTO HOLD",
+		ShortName = "AUTO HOLD",
+		Accent = Color3.fromRGB(140, 148, 165),
+		LightAccent = THEME.BlackZoneLight,
+		DefaultPos = UDim2.fromOffset(290, 380),
+		Stat1Label = "TIMER: 4.0s",
+		Stat2Label = "DIST: 8m",
+		OnToggle = function()
+			if autoHoldZone then autoHoldZone.SetState(not autoHoldEnabled) end
+		end,
+		OnCycleStat1 = function()
+			local steps = { 2.0, 4.0, 6.5, 9.0 }
+			local idx = 1
+			for i, v in ipairs(steps) do
+				if math.abs(v - deliverAtSeconds) < 0.2 then idx = (i % #steps) + 1 break end
+			end
+			deliverAtSeconds = steps[idx]
+			if deliverSlider then deliverSlider.Set(deliverAtSeconds) end
+			holdCard.SetStats("TIMER: " .. string.format("%.1fs", deliverAtSeconds), nil)
+			notify("Auto Hold", "Deliver Timer: " .. string.format("%.1fs", deliverAtSeconds), THEME.BlackZoneLight)
+		end,
+		OnCycleStat2 = function()
+			local steps = { 5.0, 7.5, 10.5, 14.0 }
+			local idx = 1
+			for i, v in ipairs(steps) do
+				if math.abs(v - orbitDistance) < 0.5 then idx = (i % #steps) + 1 break end
+			end
+			orbitDistance = steps[idx]
+			if orbitSlider then orbitSlider.Set(orbitDistance) end
+			holdCard.SetStats(nil, "DIST: " .. string.format("%.0fm", orbitDistance))
+			notify("Auto Hold", "Tight Dist: " .. string.format("%.0fm", orbitDistance), THEME.BlackZoneLight)
+		end,
+	})
+
+	autoHoldZone = createMythicFeatureZone(combatPage, {
+		YPos = 698,
+		BodyHeight = 236,
+		ZoneTitle = "Auto Hold",
+		Name = "Tight-Orbit Lock • Bomb Timer Deliver",
+		IconId = getIcon("shield"),
+		AccentColor = Color3.fromRGB(95, 100, 112),
+		LightColor = THEME.BlackZoneLight,
+		IsBlackZone = true,
+		StatusText = "Status: STANDBY (Bomb Required)",
+		OnToggle = function(state, statusLbl)
+			autoHoldEnabled = state
+			bombHoldElapsed = 0
+			statusLbl.Text = state and "Status: ARMED (Waiting Bomb)" or "Status: STANDBY"
+			statusLbl.TextColor3 = state and THEME.BlackZoneLight or THEME.Muted
+			holdCard.Show()
+			holdCard.SetState(state)
+		end,
+	})
+
+	orbitSlider = addMythicSlider(autoHoldZone.BodyCard, 84, "Tight Orbit (تضييق السكنات)", 3.5, 18.0, 7.5, "m", Color3.fromRGB(160, 166, 178), function(v)
+		orbitDistance = v
+		holdCard.SetStats(nil, "DIST: " .. string.format("%.0fm", v))
+	end)
+
+	deliverSlider = addMythicSlider(autoHoldZone.BodyCard, 136, "Deliver Timer (ثواني التسليم)", 1.0, 12.0, 4.0, "s", Color3.fromRGB(160, 166, 178), function(v)
+		deliverAtSeconds = v
+		holdCard.SetStats("TIMER: " .. string.format("%.1fs", v), nil)
+	end)
+
+	flickLinkBtn = Instance.new("TextButton", autoHoldZone.BodyCard)
+	flickLinkBtn.Position = UDim2.fromOffset(16, 192)
+	flickLinkBtn.Size = UDim2.new(1, -32, 0, 34)
+	flickLinkBtn.BackgroundColor3 = Color3.fromRGB(8, 8, 10)
+	flickLinkBtn.Text = "Link Flick To Hold Delivery: OFF"
+	flickLinkBtn.TextColor3 = THEME.BlackZoneLight
+	flickLinkBtn.Font = Enum.Font.GothamBlack
+	flickLinkBtn.TextSize = 11
+	flickLinkBtn.AutoButtonColor = false
+	flickLinkBtn.ZIndex = 350
+	Instance.new("UICorner", flickLinkBtn).CornerRadius = UDim.new(0, 10)
+	flStroke = Instance.new("UIStroke", flickLinkBtn)
+	flStroke.Color = Color3.fromRGB(120, 125, 138)
+	flStroke.Thickness = 1.4
+
+	bindClick(flickLinkBtn, function()
+		pressAnim(flickLinkBtn, 0.94)
+		flickLinkedToHold = not flickLinkedToHold
+		flickLinkBtn.Text = flickLinkedToHold and "Link Flick To Hold Delivery: ON" or "Link Flick To Hold Delivery: OFF"
+		flStroke.Color = flickLinkedToHold and THEME.Success or Color3.fromRGB(120, 125, 138)
+		flickLinkBtn.TextColor3 = flickLinkedToHold and THEME.Success or THEME.BlackZoneLight
+		if flickCard then flickCard.SetStats(nil, flickLinkedToHold and "LINK: ON" or "LINK: OFF") end
+	end)
+
+	-- 5) FLICK
+	local flickEnabled = false
+	local flickSpeed = 1.0
+	local flickAngleDeg = 165
+	local flickZone
+
+	flickCard = createFalconCard("flick", {
+		Title = "TEAM POWER FLICK",
+		ShortName = "FLICK",
+		Accent = THEME.Crimson,
+		LightAccent = THEME.CrimsonLight,
+		DefaultPos = UDim2.fromOffset(556, 195),
+		Stat1Label = "MADNESS: 1.0x",
+		Stat2Label = "LINK: OFF",
+		OnToggle = function()
+			if flickZone then flickZone.SetState(not flickEnabled) end
+		end,
+		OnCycleStat1 = function()
+			local steps = { 0.6, 1.0, 1.5, 2.0 }
+			local idx = 1
+			for i, v in ipairs(steps) do
+				if math.abs(v - flickSpeed) < 0.1 then idx = (i % #steps) + 1 break end
+			end
+			flickSpeed = steps[idx]
+			flickCard.SetStats("MADNESS: " .. string.format("%.1fx", flickSpeed), nil)
+			notify("Flick", "Madness: " .. string.format("%.1fx", flickSpeed), THEME.Crimson)
+		end,
+		OnCycleStat2 = function()
+			flickLinkedToHold = not flickLinkedToHold
+			flickLinkBtn.Text = flickLinkedToHold and "Link Flick To Hold Delivery: ON" or "Link Flick To Hold Delivery: OFF"
+			flStroke.Color = flickLinkedToHold and THEME.Success or Color3.fromRGB(120, 125, 138)
+			flickLinkBtn.TextColor3 = flickLinkedToHold and THEME.Success or THEME.BlackZoneLight
+			flickCard.SetStats(nil, flickLinkedToHold and "LINK: ON" or "LINK: OFF")
+			notify("Flick", flickLinkedToHold and "Linked: ON" or "Linked: OFF", THEME.Crimson)
+		end,
+	})
+
+	flickZone = createMythicFeatureZone(combatPage, {
+		YPos = 980,
+		BodyHeight = 148,
+		ZoneTitle = "Flick",
+		Name = "Mad Left/Right Spin (Auto On Enable)",
+		IconId = getIcon("combat"),
+		AccentColor = THEME.Crimson,
+		LightColor = THEME.CrimsonLight,
+		StatusText = "Status: STANDBY",
+		OnToggle = function(state, statusLbl)
+			flickEnabled = state
+			statusLbl.Text = state and (flickLinkedToHold and "Status: LINKED (Hold Delivery)" or "Status: MAD SPIN ACTIVE") or "Status: STANDBY"
+			statusLbl.TextColor3 = state and THEME.CrimsonLight or THEME.Muted
+			flickCard.Show()
+			flickCard.SetState(state)
+		end,
+	})
+
+	addMythicSlider(flickZone.BodyCard, 86, "Flick Madness (حدة اللف)", 0.3, 2.0, 1.0, "x", THEME.Crimson, function(v)
+		flickSpeed = v
+		flickCard.SetStats("MADNESS: " .. string.format("%.1fx", v), nil)
+	end)
+
+	layoutCombatZones()
+
+	local function getClosestEnemy(maxDist, maxAngleDeg)
+		local cam = workspace.CurrentCamera
+		local char = LocalPlayer.Character
+		local myRoot = char and char:FindFirstChild("HumanoidRootPart")
+		if not cam or not myRoot then return nil, nil end
+
+		local camFlat = Vector3.new(cam.CFrame.LookVector.X, 0, cam.CFrame.LookVector.Z)
+		if camFlat.Magnitude < 1e-4 then return nil, nil end
+		camFlat = camFlat.Unit
+
+		local bestPlr, bestRoot, bestScore = nil, nil, math.huge
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if not isTeammate(plr) and plr.Character then
+				local root = plr.Character:FindFirstChild("HumanoidRootPart") or plr.Character:FindFirstChild("Head")
+				local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+				if root and hum and hum.Health > 0 then
+					local delta = root.Position - myRoot.Position
+					local dist = delta.Magnitude
+					if dist <= maxDist then
+						local flatDelta = Vector3.new(delta.X, 0, delta.Z)
+						if flatDelta.Magnitude > 0.5 then
+							local dir = flatDelta.Unit
+							local angleDeg = math.deg(math.acos(math.clamp(camFlat:Dot(dir), -1, 1)))
+							if angleDeg <= maxAngleDeg then
+								local score = angleDeg * 1.4 + dist * 0.5
+								if score < bestScore then
+									bestScore = score
+									bestRoot = root
+									bestPlr = plr
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+		return bestRoot, bestPlr
+	end
+
+	local function getNearestEnemyAnyAngle(maxDist)
+		local char = LocalPlayer.Character
+		local myRoot = char and char:FindFirstChild("HumanoidRootPart")
+		if not myRoot then return nil, nil end
+		local bestPlr, bestRoot, bestDist = nil, nil, maxDist or 160
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if not isTeammate(plr) and plr.Character then
+				local root = plr.Character:FindFirstChild("HumanoidRootPart")
+				local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+				if root and hum and hum.Health > 0 then
+					local d = (root.Position - myRoot.Position).Magnitude
+					if d < bestDist then
+						bestDist = d
+						bestRoot = root
+						bestPlr = plr
+					end
+				end
+			end
+		end
+		return bestRoot, bestPlr
+	end
+
+	local function yawRotateCamera(cam, deltaRad)
+		local pos = cam.CFrame.Position
+		local rotOnly = cam.CFrame - pos
+		cam.CFrame = CFrame.new(pos) * CFrame.fromAxisAngle(Vector3.yAxis, deltaRad) * rotOnly
+	end
+
+	local frameCount, accum = 0, 0
+	local currentFps, currentPing = 60, 0
+
+	RunService.RenderStepped:Connect(function(dt)
+		pcall(function()
+			frameCount += 1
+			accum += dt
+
+			local elapsed = math.floor(os.clock() - sessionStart)
+			timerLbl.Text = string.format("%02d:%02d:%02d", math.floor(elapsed / 3600), math.floor((elapsed % 3600) / 60), elapsed % 60)
+
+			if accum >= 0.25 then
+				currentFps = frameCount / accum
+				frameCount, accum = 0, 0
+				fpsLbl.Text = string.format("%.1f FPS", currentFps)
+				fpsLbl.TextColor3 = currentFps >= 50 and THEME.GoldLight or (currentFps >= 30 and THEME.GoldCore or THEME.Error)
+
+				pcall(function()
+					currentPing = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue())
+				end)
+				pingLbl.Text = tostring(currentPing) .. " ms"
+				pingLbl.TextColor3 = currentPing <= 110 and THEME.GoldCore or THEME.Error
+			end
+
+			local tClock = os.clock()
+			local fpsFreq = math.clamp(currentFps / 12, 2.5, 10)
+			local pingFreq = math.clamp(currentPing / 35, 2.0, 12)
+			for i = 1, 26 do
+				local fWave = 0.22 + 0.72 * math.abs(math.sin(tClock * fpsFreq + i * 0.45))
+				fpsBars[i].Size = UDim2.new(1 / 26, -6, fWave, 0)
+				fpsBars[i].BackgroundColor3 = fpsLbl.TextColor3
+
+				local pWave = 0.20 + 0.75 * math.abs(math.sin(tClock * pingFreq + i * 0.55))
+				pingBars[i].Size = UDim2.new(1 / 26, -6, pWave, 0)
+				pingBars[i].BackgroundColor3 = pingLbl.TextColor3
+			end
+
+			if main.Visible and skinsPage.Visible and skinScroll.Visible then
+				for _, item in ipairs(skinOrbitTargets) do
+					if item.cam and item.cam.Parent then
+						local a = tClock * 0.85 + item.offset
+						local pos = item.center + Vector3.new(math.sin(a) * item.dist, item.dist * 0.08, -math.cos(a) * item.dist)
+						item.cam.CFrame = CFrame.lookAt(pos, item.center)
+					end
+				end
+			end
+
+			local cam = workspace.CurrentCamera
+			local char = LocalPlayer.Character
+			local myRoot = char and char:FindFirstChild("HumanoidRootPart")
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			local hasBomb = playerHasBomb(heldFallbackEnabled)
+			local moveDir = getMoveDirection()
+			local moving = moveDir.Magnitude > 0.05
+
+			if not joyAssistEnabled or not hasBomb then
+				syncRealRobloxThumbstick(0, 0, false)
+			end
+
+			local isDeliveringNow = false
+
+			if cam and cam.CameraType ~= Enum.CameraType.Scriptable and myRoot and hum then
+				if bombAssistEnabled then
+					local target, tPlr = getClosestEnemy(bombRange, 65)
+					bombCard.SetTarget(tPlr and tPlr.DisplayName or "None", tPlr and THEME.Success or THEME.Muted)
+					if not hasBomb then
+						bombZone.StatusLabel.Text = "Status: No Bomb/Tool"
+						bombZone.StatusLabel.TextColor3 = THEME.Error
+					elseif not moving then
+						bombZone.StatusLabel.Text = "Status: Move To Turn"
+						bombZone.StatusLabel.TextColor3 = THEME.Muted
+					elseif target then
+						local toT = Vector3.new(target.Position.X - myRoot.Position.X, 0, target.Position.Z - myRoot.Position.Z)
+						local look = Vector3.new(cam.CFrame.LookVector.X, 0, cam.CFrame.LookVector.Z)
+						if toT.Magnitude > 0.5 and look.Magnitude > 1e-4 then
+							toT, look = toT.Unit, look.Unit
+							local ang = math.deg(math.acos(math.clamp(look:Dot(toT), -1, 1)))
+							if ang > 2.2 then
+								local sign = (look:Cross(toT).Y >= 0) and 1 or -1
+								local step = math.rad(math.min(ang * 0.14 * bombAssistSmooth, 1.55 * bombAssistSmooth)) * dt * 60
+								yawRotateCamera(cam, sign * step)
+								bombZone.StatusLabel.Text = "Status: TIGHT DELIVER TURN"
+								bombZone.StatusLabel.TextColor3 = THEME.Success
+							end
+						end
+					end
+				else
+					bombCard.SetTarget("Standby", THEME.Muted)
+				end
+
+				if aimAssistEnabled then
+					local target, tPlr = getClosestEnemy(aimRange, 45)
+					aimCard.SetTarget(tPlr and tPlr.DisplayName or "None", tPlr and THEME.CrimsonLight or THEME.Muted)
+					if not hasBomb then
+						aimZone.StatusLabel.Text = "Status: No Bomb/Tool"
+						aimZone.StatusLabel.TextColor3 = THEME.Error
+					elseif target then
+						local toT = Vector3.new(target.Position.X - myRoot.Position.X, 0, target.Position.Z - myRoot.Position.Z)
+						local look = Vector3.new(cam.CFrame.LookVector.X, 0, cam.CFrame.LookVector.Z)
+						if toT.Magnitude > 0.5 and look.Magnitude > 1e-4 then
+							toT, look = toT.Unit, look.Unit
+							local ang = math.deg(math.acos(math.clamp(look:Dot(toT), -1, 1)))
+							if ang > 1.6 then
+								local sign = (look:Cross(toT).Y >= 0) and 1 or -1
+								local step = math.rad(math.min(ang * 0.17 * aimAssistStrength, 1.85 * aimAssistStrength)) * dt * 60
+								yawRotateCamera(cam, sign * step)
+								aimZone.StatusLabel.Text = "Status: TIGHT TRACKING"
+								aimZone.StatusLabel.TextColor3 = THEME.CrimsonLight
+							end
+						end
+					else
+						aimZone.StatusLabel.Text = "Status: Scanning Enemies"
+						aimZone.StatusLabel.TextColor3 = THEME.Muted
+					end
+				else
+					aimCard.SetTarget("Standby", THEME.Muted)
+				end
+
+				if joyAssistEnabled then
+					local target, tPlr = getNearestEnemyAnyAngle(joyRange)
+					joyCard.SetTarget(tPlr and tPlr.DisplayName or "None", (hasBomb and tPlr) and THEME.Success or THEME.Muted)
+					if not hasBomb then
+						syncRealRobloxThumbstick(0, 0, false)
+						joyZone.StatusLabel.Text = "Status: BLOCKED (No Bomb)"
+						joyZone.StatusLabel.TextColor3 = THEME.Error
+					elseif target then
+						local toT = Vector3.new(target.Position.X - myRoot.Position.X, 0, target.Position.Z - myRoot.Position.Z)
+						if toT.Magnitude > 0.5 then
+							local dirWorld = toT.Unit
+							local rightVec = Vector3.new(cam.CFrame.RightVector.X, 0, cam.CFrame.RightVector.Z).Unit
+							local fwdVec = Vector3.new(cam.CFrame.LookVector.X, 0, cam.CFrame.LookVector.Z).Unit
+							local sx = math.clamp(rightVec:Dot(dirWorld), -1, 1) * joyAssistPower
+							local sy = math.clamp(-fwdVec:Dot(dirWorld), -1, 1) * joyAssistPower
+							syncRealRobloxThumbstick(sx, sy, true)
+
+							local look = Vector3.new(cam.CFrame.LookVector.X, 0, cam.CFrame.LookVector.Z)
+							if look.Magnitude > 1e-4 then
+								look = look.Unit
+								local ang = math.deg(math.acos(math.clamp(look:Dot(dirWorld), -1, 1)))
+								if ang > 2.0 then
+									local sign = (look:Cross(dirWorld).Y >= 0) and 1 or -1
+									local step = math.rad(math.min(ang * 0.21 * joyAssistPower, 2.2 * joyAssistPower)) * dt * 60
+									yawRotateCamera(cam, sign * step)
+								end
+							end
+							joyZone.StatusLabel.Text = "Status: TIGHT CHASE + SYNC"
+							joyZone.StatusLabel.TextColor3 = THEME.Success
+						end
+					else
+						syncRealRobloxThumbstick(0, 0, false)
+						joyZone.StatusLabel.Text = "Status: No Enemy"
+						joyZone.StatusLabel.TextColor3 = THEME.Muted
+					end
+				else
+					joyCard.SetTarget("Standby", THEME.Muted)
+				end
+
+				if autoHoldEnabled then
+					if not hasBomb then
+						bombHoldElapsed = 0
+						holdCard.SetTarget("Waiting Bomb", THEME.Muted)
+						autoHoldZone.StatusLabel.Text = "Status: WAITING BOMB"
+						autoHoldZone.StatusLabel.TextColor3 = THEME.Muted
+					else
+						bombHoldElapsed += dt
+						local remainingSec = math.max(0, bombTotalWindow - bombHoldElapsed)
+						local enemyRoot, ePlr = getNearestEnemyAnyAngle(170)
+						holdCard.SetTarget(ePlr and (ePlr.DisplayName .. string.format(" (%.1fs)", remainingSec)) or "None", ePlr and THEME.Success or THEME.Muted)
+						if enemyRoot then
+							local toEnemy = Vector3.new(enemyRoot.Position.X - myRoot.Position.X, 0, enemyRoot.Position.Z - myRoot.Position.Z)
+							local dist = toEnemy.Magnitude
+							if dist > 0.5 then
+								local dirToEnemy = toEnemy.Unit
+								local shouldDeliver = (remainingSec <= deliverAtSeconds)
+
+								if shouldDeliver then
+									isDeliveringNow = true
+									if tClock - lastVelPulse >= 0.08 then
+										lastVelPulse = tClock
+										local spd = math.random(182, 206) / 10
+										local jitter = Vector3.new((math.random() - 0.5) * 0.14, 0, (math.random() - 0.5) * 0.14)
+										local chaseDir = (dirToEnemy + jitter).Unit
+										myRoot.AssemblyLinearVelocity = Vector3.new(chaseDir.X * spd, myRoot.AssemblyLinearVelocity.Y, chaseDir.Z * spd)
+									end
+									autoHoldZone.StatusLabel.Text = string.format("Status: DELIVER %.1fs", remainingSec)
+									autoHoldZone.StatusLabel.TextColor3 = THEME.Success
+								else
+									orbitAngle += dt * 3.1
+									local tangent = Vector3.new(-dirToEnemy.Z, 0, dirToEnemy.X)
+									local radialCorr = 0
+									if dist > orbitDistance + 1.2 then
+										radialCorr = 0.85
+									elseif dist < orbitDistance - 1.2 then
+										radialCorr = -0.75
+									end
+									local orbitDir = (tangent * 0.76 + dirToEnemy * radialCorr).Unit
+
+									if tClock - lastVelPulse >= 0.10 then
+										lastVelPulse = tClock
+										local spd = math.random(178, 198) / 10
+										myRoot.AssemblyLinearVelocity = myRoot.AssemblyLinearVelocity:Lerp(
+											Vector3.new(orbitDir.X * spd, myRoot.AssemblyLinearVelocity.Y, orbitDir.Z * spd),
+											0.68
+										)
+									end
+
+									local lookFlat = Vector3.new(myRoot.CFrame.LookVector.X, 0, myRoot.CFrame.LookVector.Z)
+									if lookFlat.Magnitude > 1e-4 then
+										local keepLookCF = CFrame.lookAt(myRoot.Position, myRoot.Position + lookFlat.Unit)
+										myRoot.CFrame = myRoot.CFrame:Lerp(keepLookCF, math.clamp(dt * 12, 0, 1))
+									end
+									autoHoldZone.StatusLabel.Text = string.format("Status: TIGHT ORBIT %.1fs", remainingSec)
+									autoHoldZone.StatusLabel.TextColor3 = THEME.BlackZoneLight
+								end
+							end
+						else
+							autoHoldZone.StatusLabel.Text = "Status: NO ENEMY"
+							autoHoldZone.StatusLabel.TextColor3 = THEME.Muted
+						end
+					end
+				else
+					bombHoldElapsed = 0
+					holdCard.SetTarget("Standby", THEME.Muted)
+				end
+
+				if flickEnabled then
+					local _, fPlr = getNearestEnemyAnyAngle(120)
+					flickCard.SetTarget(fPlr and fPlr.DisplayName or "Auto Spin", THEME.CrimsonLight)
+					local canSpin = flickLinkedToHold and (autoHoldEnabled and hasBomb and isDeliveringNow) or (not flickLinkedToHold)
+					if canSpin then
+						flickDirSign = -flickDirSign
+						local madAngle = math.rad(flickAngleDeg * flickSpeed) * flickDirSign
+						myRoot.CFrame = myRoot.CFrame * CFrame.Angles(0, madAngle, 0)
+						flickZone.StatusLabel.Text = flickLinkedToHold and "Status: LINKED SPIN" or "Status: MAD SPINNING"
+						flickZone.StatusLabel.TextColor3 = THEME.CrimsonLight
+					else
+						flickZone.StatusLabel.Text = flickLinkedToHold and "Status: WAITING DELIVER" or "Status: STANDBY"
+						flickZone.StatusLabel.TextColor3 = THEME.Muted
+					end
+				else
+					flickCard.SetTarget("Standby", THEME.Muted)
+				end
+			end
+		end)
+	end)
+
+	UserInputService.InputBegan:Connect(function(input, gp)
+		if not gp and input.KeyCode == Enum.KeyCode.RightShift then
+			setHubVisible(not main.Visible)
+		end
+	end)
+
+	spawnShockwave(main, THEME.GoldCore)
+	notify("TEAM POWER", L.ready, THEME.GoldCore)
+end
+
+-- =================== واجهة نسخ الديسكورد ===================
+local function openDiscordCopyGui(langCode)
+	local L = LOCALES[langCode] or LOCALES.en
+
+	local gateGui = Instance.new("ScreenGui")
+	gateGui.Name = "TeamPOWER_DiscordGateGui"
+	gateGui.ResetOnSpawn = false
+	gateGui.IgnoreGuiInset = true
+	gateGui.DisplayOrder = 965
+	gateGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gateGui.Parent = parentGui
+
+	local backdrop = Instance.new("Frame", gateGui)
+	backdrop.Size = UDim2.fromScale(1, 1)
+	backdrop.BackgroundColor3 = THEME.Obsidian
+	backdrop.BackgroundTransparency = 0.45
+	backdrop.BorderSizePixel = 0
+
+	local card = Instance.new("Frame", backdrop)
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.Position = UDim2.fromScale(0.5, 0.5)
+	card.Size = UDim2.fromOffset(500, 224)
+	card.BackgroundColor3 = THEME.CardBg
+	card.BackgroundTransparency = 0.1
+	card.ClipsDescendants = true
+	Instance.new("UICorner", card).CornerRadius = UDim.new(0, 24)
+	local cardStroke = addRoyalSpinStroke(card, 2.8, 2.8, false)
+	addHeavyGlass4K(card, 2.6, 22, 2)
+	startFloatingSparks(card, 18, 3)
+
+	local scale = Instance.new("UIScale", card)
+	local function fit()
+		local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+		scale.Scale = math.clamp(math.min((vp.X * 0.9) / 500, (vp.Y * 0.65) / 224), 0.58, 1.1)
+	end
+	fit()
+	if workspace.CurrentCamera then
+		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+	end
+	scale.Scale = 0.78
+	tween(scale, 0.34, { Scale = 1 }, Enum.EasingStyle.Back)
+	spawnShockwave(card, THEME.Discord)
+
+	local dBadge = Instance.new("Frame", card)
+	dBadge.Position = UDim2.fromOffset(22, 22)
+	dBadge.Size = UDim2.fromOffset(44, 44)
+	dBadge.BackgroundColor3 = THEME.Discord
+	dBadge.BackgroundTransparency = 0.08
+	dBadge.ZIndex = 10
+	Instance.new("UICorner", dBadge).CornerRadius = UDim.new(1, 0)
+	addRoyalSpinStroke(dBadge, 2.0, 4.2, true)
+
+	local dIcon = Instance.new("ImageLabel", dBadge)
+	dIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+	dIcon.Position = UDim2.fromScale(0.5, 0.5)
+	dIcon.Size = UDim2.fromOffset(24, 24)
+	dIcon.BackgroundTransparency = 1
+	dIcon.Image = DISCORD_ICON
+	dIcon.ImageColor3 = THEME.Text
+	dIcon.ZIndex = 11
+
+	local titleLbl = Instance.new("TextLabel", card)
+	titleLbl.Position = UDim2.fromOffset(78, 22)
+	titleLbl.Size = UDim2.new(1, -100, 0, 26)
+	titleLbl.BackgroundTransparency = 1
+	titleLbl.Text = L.discordTitle
+	titleLbl.TextColor3 = THEME.GoldLight
+	titleLbl.Font = Enum.Font.GothamBlack
+	titleLbl.TextSize = 18
+	titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+	titleLbl.ZIndex = 10
+
+	local subLbl = Instance.new("TextLabel", card)
+	subLbl.Position = UDim2.fromOffset(78, 49)
+	subLbl.Size = UDim2.new(1, -100, 0, 20)
+	subLbl.BackgroundTransparency = 1
+	subLbl.Text = L.discordSub
+	subLbl.TextColor3 = THEME.Muted
+	subLbl.Font = Enum.Font.GothamBold
+	subLbl.TextSize = 12
+	subLbl.TextXAlignment = Enum.TextXAlignment.Left
+	subLbl.ZIndex = 10
+
+	local linkBox = Instance.new("Frame", card)
+	linkBox.Position = UDim2.fromOffset(22, 86)
+	linkBox.Size = UDim2.new(1, -44, 0, 42)
+	linkBox.BackgroundColor3 = THEME.Surface
+	linkBox.BackgroundTransparency = 0.18
+	linkBox.ZIndex = 10
+	Instance.new("UICorner", linkBox).CornerRadius = UDim.new(0, 12)
+	local lStroke = Instance.new("UIStroke", linkBox)
+	lStroke.Color = THEME.Stroke
+	lStroke.Transparency = 0.45
+
+	local linkLbl = Instance.new("TextLabel", linkBox)
+	linkLbl.Position = UDim2.fromOffset(14, 0)
+	linkLbl.Size = UDim2.new(1, -28, 1, 0)
+	linkLbl.BackgroundTransparency = 1
+	linkLbl.Text = DISCORD_INVITE
+	linkLbl.TextColor3 = THEME.GoldCore
+	linkLbl.Font = Enum.Font.GothamBold
+	linkLbl.TextSize = 13
+	linkLbl.TextXAlignment = Enum.TextXAlignment.Left
+	linkLbl.ZIndex = 11
+
+	local copyBtn = Instance.new("TextButton", card)
+	copyBtn.AnchorPoint = Vector2.new(0.5, 1)
+	copyBtn.Position = UDim2.new(0.5, 0, 1, -20)
+	copyBtn.Size = UDim2.new(1, -44, 0, 56)
+	copyBtn.BackgroundColor3 = THEME.SurfaceHi
+	copyBtn.BackgroundTransparency = 0.08
+	copyBtn.Text = ""
+	copyBtn.AutoButtonColor = false
+	copyBtn.ClipsDescendants = true
+	copyBtn.ZIndex = 20
+	Instance.new("UICorner", copyBtn).CornerRadius = UDim.new(0, 16)
+	addRoyalSpinStroke(copyBtn, 2.2, 3.4, false)
+	addHeavyGlass4K(copyBtn, 2.6, 18, 21)
+
+	local copyContent = Instance.new("Frame", copyBtn)
+	copyContent.AnchorPoint = Vector2.new(0.5, 0.5)
+	copyContent.Position = UDim2.fromScale(0.5, 0.5)
+	copyContent.Size = UDim2.fromOffset(190, 32)
+	copyContent.BackgroundTransparency = 1
+	copyContent.Active = false
+	copyContent.ZIndex = 22
+
+	local copyIcon = Instance.new("ImageLabel", copyContent)
+	copyIcon.AnchorPoint = Vector2.new(0, 0.5)
+	copyIcon.Position = UDim2.new(0, 12, 0.5, 0)
+	copyIcon.Size = UDim2.fromOffset(22, 22)
+	copyIcon.BackgroundTransparency = 1
+	copyIcon.Image = getIcon("copy")
+	copyIcon.ImageColor3 = THEME.GoldCore
+	copyIcon.Active = false
+	copyIcon.ZIndex = 23
+
+	local copyText = Instance.new("TextLabel", copyContent)
+	copyText.Position = UDim2.new(0, 44, 0, 0)
+	copyText.Size = UDim2.new(1, -48, 1, 0)
+	copyText.BackgroundTransparency = 1
+	copyText.Text = L.copyBtnText
+	copyText.TextColor3 = THEME.GoldLight
+	copyText.Font = Enum.Font.GothamBlack
+	copyText.TextSize = 18
+	copyText.TextXAlignment = Enum.TextXAlignment.Left
+	copyText.Active = false
+	copyText.ZIndex = 23
+
+	local done = false
+	bindClick(copyBtn, function()
+		if done then return end
+		done = true
+		copyBtn.Active = false
+		pressAnim(copyBtn, 0.94)
+		spawnShockwave(card, THEME.GoldCore)
+		local ok = copyToClipboard(DISCORD_INVITE)
+		copyText.Text = ok and L.discordCopied or L.discordFallback
+		copyText.TextColor3 = ok and THEME.Success or THEME.GoldCore
+		task.wait(0.55)
+		tween(scale, 0.34, { Scale = 0.65 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+		tween(cardStroke, 0.3, { Transparency = 1 })
+		tween(backdrop, 0.36, { BackgroundTransparency = 1 })
+		task.delay(0.38, function()
+			if gateGui and gateGui.Parent then gateGui:Destroy() end
+			openMainHub(langCode)
+		end)
+	end)
+end
+
+-- =================== واجهة اختيار اللغة ===================
+local function openLanguageGui()
+	local langGui = Instance.new("ScreenGui")
+	langGui.Name = "TeamPOWER_LangGui"
+	langGui.ResetOnSpawn = false
+	langGui.IgnoreGuiInset = true
+	langGui.DisplayOrder = 960
+	langGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	langGui.Parent = parentGui
+
+	local backdrop = Instance.new("Frame", langGui)
+	backdrop.Size = UDim2.fromScale(1, 1)
+	backdrop.BackgroundColor3 = THEME.Obsidian
+	backdrop.BackgroundTransparency = 0.48
+	backdrop.BorderSizePixel = 0
+
+	local card = Instance.new("Frame", backdrop)
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.Position = UDim2.fromScale(0.5, 0.5)
+	card.Size = UDim2.fromOffset(528, 232)
+	card.BackgroundColor3 = THEME.CardBg
+	card.BackgroundTransparency = 0.12
+	card.ClipsDescendants = true
+	Instance.new("UICorner", card).CornerRadius = UDim.new(0, 22)
+	addRoyalSpinStroke(card, 2.6, 2.6, false)
+	addHeavyGlass4K(card, 2.8, 24, 2)
+	startFloatingSparks(card, 16, 3)
+
+	local scale = Instance.new("UIScale", card)
+	local function fit()
+		local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+		scale.Scale = math.clamp(math.min((vp.X * 0.9) / 528, (vp.Y * 0.65) / 232), 0.6, 1.1)
+	end
+	fit()
+	if workspace.CurrentCamera then
+		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+	end
+	scale.Scale = 0.85
+	tween(scale, 0.28, { Scale = 1 }, Enum.EasingStyle.Back)
+
+	local globe = Instance.new("ImageLabel", card)
+	globe.Size = UDim2.fromOffset(26, 26)
+	globe.Position = UDim2.fromOffset(22, 22)
+	globe.BackgroundTransparency = 1
+	globe.Image = getIcon("globe")
+	globe.ImageColor3 = THEME.GoldCore
+	globe.ZIndex = 10
+
+	local headerLbl = Instance.new("TextLabel", card)
+	headerLbl.Position = UDim2.fromOffset(56, 20)
+	headerLbl.Size = UDim2.new(1, -78, 0, 30)
+	headerLbl.BackgroundTransparency = 1
+	headerLbl.Text = "اختر اللغة / Select Language"
+	headerLbl.TextColor3 = THEME.GoldLight
+	headerLbl.Font = Enum.Font.GothamBlack
+	headerLbl.TextSize = 21
+	headerLbl.TextXAlignment = Enum.TextXAlignment.Left
+	headerLbl.ZIndex = 10
+
+	local subEn = Instance.new("TextLabel", card)
+	subEn.Position = UDim2.fromOffset(22, 64)
+	subEn.Size = UDim2.new(1, -44, 0, 22)
+	subEn.BackgroundTransparency = 1
+	subEn.Text = "Choose your preferred language:"
+	subEn.TextColor3 = THEME.Text
+	subEn.Font = Enum.Font.GothamBold
+	subEn.TextSize = 15
+	subEn.TextXAlignment = Enum.TextXAlignment.Left
+	subEn.ZIndex = 10
+
+	local subAr = Instance.new("TextLabel", card)
+	subAr.Position = UDim2.fromOffset(22, 90)
+	subAr.Size = UDim2.new(1, -44, 0, 22)
+	subAr.BackgroundTransparency = 1
+	subAr.Text = "اختر لغتك المفضلة:"
+	subAr.TextColor3 = THEME.Muted
+	subAr.Font = Enum.Font.GothamBold
+	subAr.TextSize = 14
+	subAr.TextXAlignment = Enum.TextXAlignment.Left
+	subAr.ZIndex = 10
+
+	local picked = false
+	local function makeLangBtn(code, text, posX, anchorX, isGold)
+		local btn = Instance.new("TextButton", card)
+		btn.AnchorPoint = Vector2.new(anchorX, 1)
+		btn.Position = UDim2.new(anchorX, posX, 1, -22)
+		btn.Size = UDim2.fromOffset(226, 56)
+		btn.BackgroundColor3 = isGold and THEME.SurfaceHi or THEME.Surface
+		btn.BackgroundTransparency = 0.12
+		btn.Text = ""
+		btn.AutoButtonColor = false
+		btn.ClipsDescendants = true
+		btn.ZIndex = 20
+		Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 15)
+		addHeavyGlass4K(btn, 3.0, 18, 21)
+		local st = Instance.new("UIStroke", btn)
+		st.Color = isGold and THEME.GoldCore or THEME.Stroke
+		st.Thickness = 1.9
+
+		local flag = Instance.new("ImageLabel", btn)
+		flag.AnchorPoint = Vector2.new(0, 0.5)
+		flag.Position = UDim2.new(0, 14, 0.5, 0)
+		flag.Size = UDim2.fromOffset(20, 20)
+		flag.BackgroundTransparency = 1
+		flag.Image = getIcon("flag")
+		flag.ImageColor3 = THEME.GoldLight
+		flag.ZIndex = 22
+
+		local lbl = Instance.new("TextLabel", btn)
+		lbl.Position = UDim2.fromOffset(42, 0)
+		lbl.Size = UDim2.new(1, -52, 1, 0)
+		lbl.BackgroundTransparency = 1
+		lbl.Text = text
+		lbl.TextColor3 = THEME.GoldLight
+		lbl.Font = Enum.Font.GothamBlack
+		lbl.TextSize = 16
+		lbl.ZIndex = 22
+
+		bindClick(btn, function()
+			if picked then return end
+			picked = true
+			pressAnim(btn, 0.94)
+			spawnShockwave(card, THEME.GoldCore)
+			tween(scale, 0.22, { Scale = 0.82 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			tween(backdrop, 0.22, { BackgroundTransparency = 1 })
+			task.delay(0.24, function()
+				if langGui and langGui.Parent then langGui:Destroy() end
+				openDiscordCopyGui(code)
+			end)
+		end)
+	end
+
+	makeLangBtn("en", "English", 22, 0, false)
+	makeLangBtn("ar", "العربية", -22, 1, true)
+end
+
+-- =================== واجهة المفتاح ===================
+local function openRoyalKeyGui()
+	local keyGui = Instance.new("ScreenGui")
+	keyGui.Name = "TeamPOWER_RoyalKeyGui"
+	keyGui.ResetOnSpawn = false
+	keyGui.IgnoreGuiInset = true
+	keyGui.DisplayOrder = 950
+	keyGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	keyGui.Parent = parentGui
+
+	local backdrop = Instance.new("Frame", keyGui)
+	backdrop.Size = UDim2.fromScale(1, 1)
+	backdrop.BackgroundColor3 = THEME.Obsidian
+	backdrop.BackgroundTransparency = 1
+	backdrop.BorderSizePixel = 0
+
+	local glow = Instance.new("ImageLabel", backdrop)
+	glow.AnchorPoint = Vector2.new(0.5, 0.5)
+	glow.Position = UDim2.fromScale(0.5, 0.5)
+	glow.Size = UDim2.fromScale(1.25, 1.25)
+	glow.BackgroundTransparency = 1
+	glow.Image = "rbxassetid://457647544"
+	glow.ImageColor3 = THEME.GoldCore
+	glow.ImageTransparency = 1
+
+	local card = Instance.new("Frame", backdrop)
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.Position = UDim2.fromScale(0.5, 0.5)
+	card.Size = UDim2.fromOffset(516, 240)
+	card.BackgroundColor3 = THEME.CardBg
+	card.BackgroundTransparency = 1
+	card.ClipsDescendants = true
+	Instance.new("UICorner", card).CornerRadius = UDim.new(0, 20)
+	addHeavyGlass4K(card, 2.8, 22, 2)
+	startFloatingSparks(card, 16, 3)
+	local cardStroke = addRoyalSpinStroke(card, 2.4, 2.4, false)
+	cardStroke.Transparency = 1
+
+	local uiScale = Instance.new("UIScale", card)
+	local targetScale = 1
+	local function updateScale()
+		local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+		targetScale = math.clamp(math.min((vp.X * 0.88) / 516, (vp.Y * 0.64) / 240), 0.58, 1.08)
+		uiScale.Scale = targetScale
+	end
+	updateScale()
+	if workspace.CurrentCamera then
+		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
+	end
+
+	local closeBtn = Instance.new("ImageButton", card)
+	closeBtn.Size = UDim2.fromOffset(22, 22)
+	closeBtn.Position = UDim2.new(1, -42, 0, 22)
+	closeBtn.BackgroundTransparency = 1
+	closeBtn.Image = getIcon("x")
+	closeBtn.ImageColor3 = THEME.Muted
+	closeBtn.ImageTransparency = 1
+	closeBtn.ZIndex = 10
+
+	local keyIcon = Instance.new("ImageLabel", card)
+	keyIcon.Size = UDim2.fromOffset(24, 24)
+	keyIcon.Position = UDim2.fromOffset(22, 21)
+	keyIcon.BackgroundTransparency = 1
+	keyIcon.Image = getIcon("key")
+	keyIcon.ImageColor3 = THEME.GoldCore
+	keyIcon.ImageTransparency = 1
+	keyIcon.ZIndex = 10
+
+	local titleLbl = Instance.new("TextLabel", card)
+	titleLbl.Size = UDim2.new(1, -100, 0, 24)
+	titleLbl.Position = UDim2.fromOffset(55, 18)
+	titleLbl.BackgroundTransparency = 1
+	titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+	titleLbl.Text = "Team POWER"
+	titleLbl.TextColor3 = THEME.GoldLight
+	titleLbl.TextTransparency = 1
+	titleLbl.Font = Enum.Font.GothamBlack
+	titleLbl.TextSize = 20
+	titleLbl.ZIndex = 10
+
+	local subLbl = Instance.new("TextLabel", card)
+	subLbl.Size = UDim2.new(1, -90, 0, 18)
+	subLbl.Position = UDim2.fromOffset(55, 43)
+	subLbl.BackgroundTransparency = 1
+	subLbl.TextXAlignment = Enum.TextXAlignment.Left
+	subLbl.Text = "Sovereign Classic • Paste your key to run"
+	subLbl.TextColor3 = THEME.Muted
+	subLbl.TextTransparency = 1
+	subLbl.Font = Enum.Font.Gotham
+	subLbl.TextSize = 13
+	subLbl.ZIndex = 10
+
+	local inputBoxFrame = Instance.new("Frame", card)
+	inputBoxFrame.Size = UDim2.new(1, -44, 0, 48)
+	inputBoxFrame.Position = UDim2.fromOffset(22, 78)
+	inputBoxFrame.BackgroundColor3 = THEME.Input
+	inputBoxFrame.BackgroundTransparency = 1
+	inputBoxFrame.ZIndex = 10
+	Instance.new("UICorner", inputBoxFrame).CornerRadius = UDim.new(0, 12)
+	local inputStroke = Instance.new("UIStroke", inputBoxFrame)
+	inputStroke.Color = THEME.GoldLight
+	inputStroke.Thickness = 1.3
+	inputStroke.Transparency = 1
+
+	local boxIcon = Instance.new("ImageLabel", inputBoxFrame)
+	boxIcon.Size = UDim2.fromOffset(18, 18)
+	boxIcon.Position = UDim2.new(0, 14, 0.5, -9)
+	boxIcon.BackgroundTransparency = 1
+	boxIcon.Image = getIcon("key")
+	boxIcon.ImageColor3 = THEME.Muted
+	boxIcon.ImageTransparency = 1
+	boxIcon.ZIndex = 11
+
+	local keyInput = Instance.new("TextBox", inputBoxFrame)
+	keyInput.Size = UDim2.new(1, -46, 1, 0)
+	keyInput.Position = UDim2.fromOffset(40, 0)
+	keyInput.BackgroundTransparency = 1
+	keyInput.ClearTextOnFocus = false
+	keyInput.Text = ""
+	keyInput.PlaceholderText = "Access key"
+	keyInput.PlaceholderColor3 = THEME.Muted
+	keyInput.TextColor3 = THEME.Text
+	keyInput.TextTransparency = 1
+	keyInput.TextXAlignment = Enum.TextXAlignment.Left
+	keyInput.Font = Enum.Font.GothamBold
+	keyInput.TextSize = 15
+	keyInput.ZIndex = 11
+
+	local statusLbl = Instance.new("TextLabel", card)
+	statusLbl.Size = UDim2.new(1, -44, 0, 16)
+	statusLbl.Position = UDim2.fromOffset(22, 132)
+	statusLbl.BackgroundTransparency = 1
+	statusLbl.TextXAlignment = Enum.TextXAlignment.Left
+	statusLbl.Text = ""
+	statusLbl.TextColor3 = THEME.Error
+	statusLbl.Font = Enum.Font.GothamBold
+	statusLbl.TextSize = 12
+	statusLbl.ZIndex = 10
+
+	local continueBtn = Instance.new("TextButton", card)
+	continueBtn.Size = UDim2.new(1, -106, 0, 48)
+	continueBtn.Position = UDim2.fromOffset(22, 158)
+	continueBtn.BackgroundColor3 = THEME.GoldCore
+	continueBtn.BackgroundTransparency = 1
+	continueBtn.Text = "Continue  ->"
+	continueBtn.TextColor3 = THEME.Obsidian
+	continueBtn.TextTransparency = 1
+	continueBtn.Font = Enum.Font.GothamBlack
+	continueBtn.TextSize = 16
+	continueBtn.AutoButtonColor = false
+	continueBtn.ZIndex = 12
+	Instance.new("UICorner", continueBtn).CornerRadius = UDim.new(0, 12)
+
+	local discordBtn = Instance.new("TextButton", card)
+	discordBtn.Size = UDim2.fromOffset(52, 48)
+	discordBtn.Position = UDim2.new(1, -74, 0, 158)
+	discordBtn.BackgroundColor3 = THEME.Discord
+	discordBtn.BackgroundTransparency = 1
+	discordBtn.Text = ""
+	discordBtn.AutoButtonColor = false
+	discordBtn.ZIndex = 12
+	Instance.new("UICorner", discordBtn).CornerRadius = UDim.new(0, 12)
+
+	local discordIcon = Instance.new("ImageLabel", discordBtn)
+	discordIcon.Size = UDim2.fromOffset(24, 24)
+	discordIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+	discordIcon.Position = UDim2.fromScale(0.5, 0.5)
+	discordIcon.BackgroundTransparency = 1
+	discordIcon.Image = DISCORD_ICON
+	discordIcon.ImageColor3 = THEME.Text
+	discordIcon.ImageTransparency = 1
+	discordIcon.ZIndex = 13
+
+	local closing = false
+	local function playCloseAnim(afterClose)
+		if closing then return end
+		closing = true
+		tween(backdrop, 0.24, { BackgroundTransparency = 1 })
+		tween(glow, 0.24, { ImageTransparency = 1 })
+		tween(card, 0.24, { BackgroundTransparency = 1, Position = UDim2.fromScale(0.5, 0.54) })
+		tween(cardStroke, 0.24, { Transparency = 1 })
+		tween(uiScale, 0.24, { Scale = targetScale * 0.84 })
+		for _, obj in ipairs({ titleLbl, subLbl, statusLbl, keyInput, continueBtn }) do tween(obj, 0.18, { TextTransparency = 1 }) end
+		for _, img in ipairs({ closeBtn, keyIcon, boxIcon, discordIcon }) do tween(img, 0.18, { ImageTransparency = 1 }) end
+		tween(inputBoxFrame, 0.18, { BackgroundTransparency = 1 })
+		tween(inputStroke, 0.18, { Transparency = 1 })
+		tween(continueBtn, 0.18, { BackgroundTransparency = 1 })
+		tween(discordBtn, 0.18, { BackgroundTransparency = 1 })
+		task.delay(0.26, function()
+			if keyGui and keyGui.Parent then keyGui:Destroy() end
+			if afterClose then afterClose() end
+		end)
+	end
+
+	bindClick(closeBtn, function() pressAnim(closeBtn, 0.82) playCloseAnim() end)
+	bindClick(discordBtn, function()
+		if closing then return end
+		pressAnim(discordBtn, 0.9)
+		local copied = copyToClipboard(DISCORD_INVITE)
+		statusLbl.TextColor3 = copied and THEME.Success or THEME.Error
+		statusLbl.Text = copied and "Discord link copied!" or "Clipboard not supported."
+	end)
+
+	local attempts, checking = 0, false
+	local function checkKey()
+		if checking or closing then return end
+		checking = true
+		pressAnim(continueBtn, 0.95)
+		local entered = keyInput.Text:gsub("^%s+", ""):gsub("%s+$", ""):lower()
+		if entered == CORRECT_KEY then
+			tween(inputStroke, 0.2, { Color = THEME.Success, Thickness = 1.8 })
+			statusLbl.TextColor3 = THEME.Success
+			statusLbl.Text = "Key accepted! Choose language..."
+			spawnShockwave(card, THEME.Success)
+			task.wait(0.32)
+			playCloseAnim(openLanguageGui)
+		else
+			attempts += 1
+			local remaining = MAX_ATTEMPTS - attempts
+			tween(inputStroke, 0.2, { Color = THEME.Error, Thickness = 1.8 })
+			statusLbl.TextColor3 = THEME.Error
+			spawnShockwave(card, THEME.Error)
+			if remaining > 0 then
+				statusLbl.Text = string.format("Invalid key! %d/%d attempts left.", remaining, MAX_ATTEMPTS)
+				task.wait(0.22)
+				checking = false
+			else
+				statusLbl.Text = "5/5 failed attempts! Closing Team POWER..."
+				task.wait(0.85)
+				playCloseAnim()
+			end
+		end
+	end
+
+	bindClick(continueBtn, checkKey)
+	keyInput.FocusLost:Connect(function(enterPressed) if enterPressed then checkKey() end end)
+
+	uiScale.Scale = targetScale * 0.86
+	tween(backdrop, 0.28, { BackgroundTransparency = 0.55 })
+	tween(glow, 0.35, { ImageTransparency = 0.84 })
+	tween(card, 0.32, { BackgroundTransparency = 0.14 })
+	tween(cardStroke, 0.32, { Transparency = 0 })
+	tween(uiScale, 0.35, { Scale = targetScale }, Enum.EasingStyle.Back)
+	for _, obj in ipairs({ titleLbl, subLbl, statusLbl, keyInput, continueBtn }) do tween(obj, 0.25, { TextTransparency = 0 }) end
+	for _, img in ipairs({ closeBtn, keyIcon, boxIcon, discordIcon }) do tween(img, 0.25, { ImageTransparency = 0 }) end
+	tween(inputBoxFrame, 0.25, { BackgroundTransparency = 0.2 })
+	tween(inputStroke, 0.25, { Transparency = 0 })
+	tween(continueBtn, 0.25, { BackgroundTransparency = 0 })
+	tween(discordBtn, 0.25, { BackgroundTransparency = 0 })
+end
+
+-- =================== المقدمة السينمائية ===================
+local basePos = Vector3.new(0, 60, 0)
+pcall(function()
+	local char = LocalPlayer.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if hrp then basePos = hrp.Position end
+end)
+local skyPos = basePos + Vector3.new(0, 320, 0)
+
+local savedCamType, savedCamSubject, savedFov = Enum.CameraType.Custom, nil, 70
+local savedCamCf = CFrame.new(skyPos + Vector3.new(0, 12, 34), skyPos + Vector3.new(0, 12, 0))
+pcall(function()
+	CurrentCamera = workspace.CurrentCamera
+	savedCamType, savedCamSubject, savedFov, savedCamCf = CurrentCamera.CameraType, CurrentCamera.CameraSubject, CurrentCamera.FieldOfView, CurrentCamera.CFrame
+end)
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "TEAM_POWER_Intro_" .. uid()
+gui.IgnoreGuiInset = true
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 400
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = parentGui
+
+local fadeBg = Instance.new("Frame", gui)
+fadeBg.Size = UDim2.fromScale(1, 1)
+fadeBg.BackgroundColor3 = THEME.Obsidian
+fadeBg.BorderSizePixel = 0
+fadeBg.ZIndex = 1
+
+local classicGrad = Instance.new("UIGradient", fadeBg)
+classicGrad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(48, 38, 26)),
+	ColorSequenceKeypoint.new(0.55, Color3.fromRGB(11, 11, 14)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(46, 40, 32)),
+})
+classicGrad.Rotation = 15
+
+local radialGlow = Instance.new("ImageLabel", gui)
+radialGlow.AnchorPoint = Vector2.new(0.5, 0.5)
+radialGlow.Position = UDim2.fromScale(0.5, 0.5)
+radialGlow.Size = UDim2.fromScale(1.45, 1.45)
+radialGlow.BackgroundTransparency = 1
+radialGlow.Image = "rbxassetid://457647544"
+radialGlow.ImageColor3 = THEME.GoldLight
+radialGlow.ImageTransparency = 0.78
+radialGlow.ZIndex = 2
+
+local glassWall = Instance.new("Frame", gui)
+glassWall.Size, glassWall.BackgroundColor3, glassWall.BackgroundTransparency, glassWall.ZIndex = UDim2.fromScale(1, 1), THEME.GoldLight, 1, 140
+
+local flash = Instance.new("Frame", gui)
+flash.Size, flash.BackgroundColor3, flash.BackgroundTransparency, flash.ZIndex = UDim2.fromScale(1, 1), THEME.GoldLight, 1, 190
+
+local crackHolder = Instance.new("Frame", gui)
+crackHolder.Size, crackHolder.BackgroundTransparency, crackHolder.Visible, crackHolder.ZIndex = UDim2.fromScale(1, 1), 1, false, 160
+local crackLines = {}
+for _, deg in ipairs({ -42, -18, 8, 34, 62, 95, 128, 158, -145, -92 }) do
+	local line = Instance.new("Frame", crackHolder)
+	line.AnchorPoint, line.Position, line.Size, line.Rotation = Vector2.new(0, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.new(0, 0, 0, 2), deg
+	line.BackgroundColor3, line.ZIndex = THEME.GoldLight, 161
+	table.insert(crackLines, line)
+end
+
+local leftDoor = Instance.new("Frame", gui)
+leftDoor.Size, leftDoor.Position, leftDoor.BackgroundColor3, leftDoor.ZIndex = UDim2.new(0.5, 3, 1, 0), UDim2.new(-0.5, 0, 0, 0), THEME.Obsidian, 800
+local leftEdge = Instance.new("Frame", leftDoor)
+leftEdge.Size, leftEdge.Position, leftEdge.BackgroundColor3 = UDim2.new(0, 3, 1, 0), UDim2.new(1, -3, 0, 0), THEME.GoldCore
+
+local rightDoor = Instance.new("Frame", gui)
+rightDoor.Size, rightDoor.Position, rightDoor.BackgroundColor3, rightDoor.ZIndex = UDim2.new(0.5, 3, 1, 0), UDim2.new(1, 0, 0, 0), THEME.Obsidian, 800
+local rightEdge = Instance.new("Frame", rightDoor)
+rightEdge.Size, rightEdge.Position, rightEdge.BackgroundColor3 = UDim2.new(0, 3, 1, 0), UDim2.new(0, 0, 0, 0), THEME.GoldCore
+
+local topCinema = Instance.new("Frame", gui)
+topCinema.Size, topCinema.BackgroundColor3, topCinema.ZIndex = UDim2.new(1, 0, 0, 0), THEME.Obsidian, 120
+local topAccent = Instance.new("Frame", topCinema)
+topAccent.Size, topAccent.Position, topAccent.BackgroundColor3 = UDim2.new(1, 0, 0, 2), UDim2.new(0, 0, 1, -2), THEME.GoldCore
+
+local bottomCinema = Instance.new("Frame", gui)
+bottomCinema.Size, bottomCinema.Position, bottomCinema.AnchorPoint, bottomCinema.BackgroundColor3, bottomCinema.ZIndex = UDim2.new(1, 0, 0, 0), UDim2.new(0, 0, 1, 0), Vector2.new(0, 1), THEME.Obsidian, 120
+local bottomAccent = Instance.new("Frame", bottomCinema)
+bottomAccent.Size, bottomAccent.BackgroundColor3 = UDim2.new(1, 0, 0, 2), THEME.GoldCore
+
+local skipped = false
+local skipBtn = Instance.new("TextButton", gui)
+skipBtn.AnchorPoint, skipBtn.Position, skipBtn.Size = Vector2.new(1, 1), UDim2.new(1, -10, 1, -10), UDim2.fromOffset(112, 34)
+skipBtn.BackgroundColor3, skipBtn.BackgroundTransparency, skipBtn.Font, skipBtn.Text, skipBtn.TextColor3, skipBtn.TextSize, skipBtn.AutoButtonColor, skipBtn.ZIndex = THEME.CardBg, 0.08, Enum.Font.GothamBlack, "SKIP >", THEME.GoldLight, 11, false, 500
+Instance.new("UICorner", skipBtn).CornerRadius = UDim.new(0, 9)
+Instance.new("UIStroke", skipBtn).Color = THEME.Stroke
+
+local playBtn = Instance.new("TextButton", gui)
+playBtn.AnchorPoint, playBtn.Position, playBtn.Size = Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.78, 0), UDim2.fromOffset(238, 60)
+playBtn.BackgroundColor3, playBtn.BackgroundTransparency, playBtn.Font, playBtn.Text, playBtn.TextColor3, playBtn.TextSize, playBtn.TextTransparency, playBtn.AutoButtonColor, playBtn.Visible, playBtn.ZIndex = THEME.CardBg, 1, Enum.Font.GothamBlack, "PLAY", THEME.GoldLight, 22, 1, false, false, 600
+Instance.new("UICorner", playBtn).CornerRadius = UDim.new(0, 15)
+local playStroke = addRoyalSpinStroke(playBtn, 2.4, 2.8, false)
+playStroke.Transparency = 1
+addHeavyGlass4K(playBtn, 2.8, 22, 601)
+
+local function part(size, color, mat, shape)
+	local p = Instance.new("Part")
+	p.Name, p.Size, p.Color, p.Material, p.Shape = uid(), size, color, mat or Enum.Material.SmoothPlastic, shape or Enum.PartType.Block
+	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = true, false, false, false
+	return p
+end
+
+local function createSovereign(scale)
+	local model = Instance.new("Model")
+	model.Name = uid()
+	table.insert(createdModels, model)
+	local core = part(Vector3.new(0.9, 0.9, 2.35) * scale, THEME.ArmorDark, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+	local chestPlate = part(Vector3.new(1.15, 0.78, 1.55) * scale, THEME.ArmorGold, Enum.Material.Metal)
+	local reactor = part(Vector3.new(0.55, 0.55, 0.55) * scale, THEME.CoreNeon, Enum.Material.Neon, Enum.PartType.Ball)
+	local head = part(Vector3.new(0.76, 0.66, 1.15) * scale, THEME.ArmorGold, Enum.Material.Metal)
+	local halo = part(Vector3.new(3.6, 3.6, 0.18) * scale, THEME.GoldCore, Enum.Material.Neon, Enum.PartType.Cylinder)
+	local wingR1 = part(Vector3.new(2.3, 0.14, 0.82) * scale, THEME.ArmorGold, Enum.Material.Metal)
+	local wingL1 = part(Vector3.new(2.3, 0.14, 0.82) * scale, THEME.ArmorGold, Enum.Material.Metal)
+	for _, p in ipairs({ core, chestPlate, reactor, head, halo, wingR1, wingL1 }) do p.Parent = model end
+	model.Parent = workspace
+	return {
+		Model = model,
+		Update = function(cf, flap, spin)
+			core.CFrame = cf
+			chestPlate.CFrame = cf * CFrame.new(0, 0.12 * scale, 0.35 * scale)
+			reactor.CFrame = cf * CFrame.new(0, 0.05 * scale, 1.1 * scale)
+			head.CFrame = cf * CFrame.new(0, 0.36 * scale, 1.5 * scale)
+			halo.CFrame = cf * CFrame.new(0, 0.25 * scale, -0.7 * scale) * CFrame.Angles(0, 0, math.rad(90) + spin)
+			wingR1.CFrame = cf * CFrame.new(0.58 * scale, 0.25 * scale, 0.15 * scale) * CFrame.Angles(0, 0, flap) * CFrame.new(1.15 * scale, 0, -0.25 * scale)
+			wingL1.CFrame = cf * CFrame.new(-0.58 * scale, 0.25 * scale, 0.15 * scale) * CFrame.Angles(0, 0, -flap) * CFrame.new(-1.15 * scale, 0, -0.25 * scale)
+		end,
+	}
+end
+
+pcall(function() CurrentCamera.CameraType = Enum.CameraType.Scriptable end)
+local atmo = Instance.new("Atmosphere") atmo.Name, atmo.Density, atmo.Offset, atmo.Color, atmo.Decay, atmo.Haze, atmo.Glare = uid(), 0.28, 0.25, Color3.fromRGB(54, 46, 36), Color3.fromRGB(232, 214, 178), 2.1, 0.8 pcall(function() atmo.Parent = Lighting end) table.insert(createdEffects, atmo)
+local cc = Instance.new("ColorCorrectionEffect") cc.Name, cc.Brightness, cc.Contrast, cc.Saturation, cc.TintColor = uid(), 0.04, 0.26, 0.08, Color3.fromRGB(252, 246, 234) pcall(function() cc.Parent = Lighting end) table.insert(createdEffects, cc)
+local bloom = Instance.new("BloomEffect") bloom.Name, bloom.Intensity, bloom.Threshold, bloom.Size = uid(), 0.65, 0.88, 24 pcall(function() bloom.Parent = Lighting end) table.insert(createdEffects, bloom)
+local dof = Instance.new("DepthOfFieldEffect") dof.Name, dof.FocusDistance, dof.InFocusRadius, dof.NearIntensity, dof.FarIntensity = uid(), 28, 18, 0.15, 0.35 pcall(function() dof.Parent = Lighting end) table.insert(createdEffects, dof)
+local sunRays = Instance.new("SunRaysEffect") sunRays.Name, sunRays.Intensity, sunRays.Spread = uid(), 0.16, 0.65 pcall(function() sunRays.Parent = Lighting end) table.insert(createdEffects, sunRays)
+
+local camAnchor, lookTarget = skyPos + Vector3.new(0, 12, 34), skyPos + Vector3.new(0, 12, 0)
+tween(topCinema, 0.75, { Size = UDim2.new(1, 0, 0, 42) })
+tween(bottomCinema, 0.75, { Size = UDim2.new(1, 0, 0, 48) })
+tween(fadeBg, 0.85, { BackgroundTransparency = 0.28 })
+playSfx(INTRO_SOUND, 0.9, 0.15)
+
+local title = Instance.new("TextLabel", gui)
+title.AnchorPoint, title.Position, title.Size = Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.44, 0), UDim2.fromOffset(680, 112)
+title.BackgroundTransparency, title.Font, title.Text, title.TextColor3, title.TextSize, title.TextStrokeColor3, title.TextStrokeTransparency, title.TextTransparency, title.ZIndex = 1, Enum.Font.GothamBlack, "TEAM POWER", THEME.GoldLight, 84, THEME.GoldDark, 0.25, 1, 220
+
+local subtitle = Instance.new("TextLabel", gui)
+subtitle.AnchorPoint, subtitle.Position, subtitle.Size = Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.54, 0), UDim2.fromOffset(520, 28)
+subtitle.BackgroundTransparency, subtitle.Font, subtitle.Text, subtitle.TextColor3, subtitle.TextSize, subtitle.TextTransparency, subtitle.ZIndex = 1, Enum.Font.GothamBold, "SOVEREIGN • 4K GLASS EDITION", THEME.GoldCore, 14, 1, 220
+
+local function showPlayButton()
+	skipBtn.Visible = false
+	title.TextTransparency = 0
+	subtitle.TextTransparency = 0
+	playBtn.Visible = true
+	tween(playBtn, 0.35, { BackgroundTransparency = 0.06, TextTransparency = 0, Position = UDim2.new(0.5, 0, 0.72, 0) }, Enum.EasingStyle.Back)
+	tween(playStroke, 0.35, { Transparency = 0.05 })
+end
+
+bindClick(skipBtn, function()
+	if skipped then return end
+	skipped = true
+	pressAnim(skipBtn, 0.94)
+	showPlayButton()
+end)
+
+task.spawn(function()
+	local swarm = {}
+	for i = 1, 12 do
+		local side = (i % 2 == 0) and 1 or -1
+		table.insert(swarm, { Obj = createSovereign(0.85 + (i % 3) * 0.14), Side = side, YOff = ((i % 4) - 1.5) * 6, ZOff = -i * 10, Speed = 0.85 + (i % 3) * 0.14, Phase = i * 0.65 })
+	end
+	local swarmStart = os.clock()
+	while os.clock() - swarmStart < 1.8 and not skipped do
+		local elapsed = os.clock() - swarmStart
+		local t = clamp01(elapsed / 1.8)
+		for _, item in ipairs(swarm) do
+			local fromP = lookTarget + Vector3.new(item.Side * 115, item.YOff, item.ZOff - 25)
+			local toP = lookTarget + Vector3.new(-item.Side * 115, item.YOff + 4, item.ZOff + 55)
+			item.Obj.Update(CFrame.lookAt(fromP:Lerp(toP, clamp01(t * item.Speed)), toP), math.rad(45) + math.rad(32) * math.sin(elapsed * 14 + item.Phase), elapsed * 3.8)
+		end
+		pcall(function() CurrentCamera.CFrame = CFrame.lookAt(camAnchor, lookTarget) CurrentCamera.FieldOfView = lerp(savedFov, 52, clamp01(elapsed / 1.0)) end)
+		RunService.RenderStepped:Wait()
+	end
+	for _, item in ipairs(swarm) do if item.Obj.Model and item.Obj.Model.Parent then item.Obj.Model:Destroy() end end
+
+	local crasher = createSovereign(1.65)
+	local wallPoint, crashFrom, crashStart = camAnchor + Vector3.new(0, 0, -6.5), lookTarget + Vector3.new(10, 18, -98), os.clock()
+	while os.clock() - crashStart < 0.65 and not skipped do
+		local elapsed = os.clock() - crashStart
+		crasher.Update(CFrame.lookAt(crashFrom:Lerp(wallPoint, (elapsed / 0.65) ^ 2.2), wallPoint), math.rad(16), elapsed * 10)
+		pcall(function() CurrentCamera.CFrame = CFrame.lookAt(camAnchor, lookTarget) end)
+		RunService.RenderStepped:Wait()
+	end
+	if not skipped then
+		flash.BackgroundTransparency = 0.28 tween(flash, 0.55, { BackgroundTransparency = 1 })
+		glassWall.BackgroundTransparency = 0.78 tween(glassWall, 0.65, { BackgroundTransparency = 1 })
+		crackHolder.Visible = true
+		for _, line in ipairs(crackLines) do tween(line, 0.18, { Size = UDim2.new(0, math.random(170, 390), 0, 2) }) end
+	end
+	if crasher.Model and crasher.Model.Parent then crasher.Model:Destroy() end
+	tween(title, 0.35, { TextTransparency = 0 })
+	tween(subtitle, 0.42, { TextTransparency = 0 })
+	showPlayButton()
+end)
+
+local launching = false
+bindClick(playBtn, function()
+	if launching then return end
+	launching = true playBtn.Active = false
+	pressAnim(playBtn, 0.94) playSfx(DOOR_SOUND, 1, 0.08)
+	tween(leftDoor, 0.42, { Position = UDim2.new(0, 0, 0, 0) }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
+	tween(rightDoor, 0.42, { Position = UDim2.new(0.5, -3, 0, 0) }, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
+	task.wait(0.46)
+	for _, v in ipairs({ playBtn, title, subtitle, crackHolder, radialGlow, topCinema, bottomCinema }) do v.Visible = false end
+	tween(leftDoor, 0.52, { Position = UDim2.new(-0.5, 0, 0, 0) }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+	tween(rightDoor, 0.52, { Position = UDim2.new(1, 0, 0, 0) }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+	task.wait(0.55)
+	cleanupIntroWorld()
+	pcall(function()
+		CurrentCamera.CameraType, CurrentCamera.CameraSubject, CurrentCamera.FieldOfView, CurrentCamera.CFrame = savedCamType, savedCamSubject, savedFov, savedCamCf
+		gui:Destroy()
+	end)
+	shared.TEAM_POWER_Intro_Running = nil
+	openRoyalKeyGui()
+end)
