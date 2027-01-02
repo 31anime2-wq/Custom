@@ -1,0 +1,278 @@
+-- Device Hub | Auto-Mount UI + Rejoin + AutoExec
+local Players = game:GetService("Players")
+local TeleportService = game:GetService("TeleportService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+
+local player = Players.LocalPlayer
+local CONFIG_FILE = "DeviceHub_AutoMode.json"
+
+local function getQueueFunc()
+	return queue_on_teleport
+		or queueonteleport
+		or (syn and syn.queue_on_teleport)
+		or (fluxus and fluxus.queue_on_teleport)
+end
+
+local function canFileIO()
+	return typeof(writefile) == "function" and typeof(readfile) == "function"
+end
+
+local function saveMode(modeName)
+	if canFileIO() then
+		pcall(function()
+			writefile(CONFIG_FILE, modeName)
+		end)
+	end
+	pcall(function()
+		getgenv().DEVICE_HUB_SAVED_MODE = modeName
+	end)
+end
+
+local function loadMode()
+	if canFileIO() and (typeof(isfile) ~= "function" or isfile(CONFIG_FILE)) then
+		local ok, data = pcall(readfile, CONFIG_FILE)
+		if ok and type(data) == "string" and data ~= "" then
+			return data
+		end
+	end
+	return getgenv and getgenv().DEVICE_HUB_SAVED_MODE or nil
+end
+
+local function runModeLogic(modeName)
+	getgenv().DEVICE_HUB_ACTIVE_MODE = modeName
+	-- ضع هنا كود كل خيار بعد الريجوين/العودة:
+	if modeName == "Option_1" then
+		-- كود الأولى
+	elseif modeName == "Option_2" then
+		-- كود الثانية
+	elseif modeName == "Option_3" then
+		-- كود الثالثة
+	end
+end
+
+local function buildAutoExecPayload(modeName)
+	-- يشغّل الواجهة من جديد + ينفذ منطق الوضع المختار
+	return ([[
+		local attempts = 0
+		repeat
+			attempts += 1
+			task.wait(0.5)
+		until game:IsLoaded() and game:GetService("Players").LocalPlayer or attempts >= 40
+
+		getgenv().DEVICE_HUB_SAVED_MODE = %q
+		if typeof(writefile) == "function" then
+			pcall(writefile, %q, %q)
+		end
+
+		-- إعادة تشغيل الواجهة تلقائياً بعد الريجوين
+		if typeof(getgenv().DEVICE_HUB_MOUNT_UI) == "function" then
+			task.spawn(function()
+				task.wait(0.6)
+				pcall(getgenv().DEVICE_HUB_MOUNT_UI, %q)
+			end)
+		end
+	]]):format(modeName, CONFIG_FILE, modeName, modeName)
+end
+
+local function armAutoExec(modeName)
+	saveMode(modeName)
+	local qFunc = getQueueFunc()
+	if not qFunc then
+		return false, "المنفذ لا يدعم queue_on_teleport"
+	end
+	return pcall(qFunc, buildAutoExecPayload(modeName))
+end
+
+local function doRejoin(statusLabel)
+	statusLabel.Text = "جاري تجهيز AutoExec وعمل Rejoin..."
+	task.wait(0.35)
+
+	local jobId = game.JobId
+	local placeId = game.PlaceId
+
+	local ok = pcall(function()
+		if jobId and jobId ~= "" then
+			TeleportService:TeleportToPlaceInstance(placeId, jobId, player)
+		else
+			TeleportService:Teleport(placeId, player)
+		end
+	end)
+
+	if not ok then
+		pcall(function()
+			TeleportService:Teleport(placeId, player)
+		end)
+	end
+end
+
+local function mountUI(activeMode)
+	local oldGui = CoreGui:FindFirstChild("DeviceHub_RejoinUI")
+	if oldGui then
+		oldGui:Destroy()
+	end
+
+	local screenGui = Instance.new("ScreenGui")
+	screenGui.Name = "DeviceHub_RejoinUI"
+	screenGui.ResetOnSpawn = false
+	screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	pcall(function()
+		screenGui.Parent = CoreGui
+	end)
+	if not screenGui.Parent then
+		screenGui.Parent = player:WaitForChild("PlayerGui")
+	end
+
+	local main = Instance.new("Frame")
+	main.Name = "MainCard"
+	main.Size = UDim2.fromOffset(420, 265)
+	main.Position = UDim2.new(0.5, -210, 0.5, -132)
+	main.BackgroundColor3 = Color3.fromRGB(14, 15, 20)
+	main.BorderSizePixel = 0
+	main.Parent = screenGui
+	Instance.new("UICorner", main).CornerRadius = UDim.new(0, 18)
+
+	local stroke = Instance.new("UIStroke", main)
+	stroke.Thickness = 1.4
+	stroke.Color = Color3.fromRGB(212, 175, 55)
+	stroke.Transparency = 0.35
+
+	local header = Instance.new("Frame")
+	header.Size = UDim2.new(1, 0, 0, 56)
+	header.BackgroundTransparency = 1
+	header.Parent = main
+
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1, -110, 0, 26)
+	title.Position = UDim2.fromOffset(20, 10)
+	title.BackgroundTransparency = 1
+	title.Text = "DEVICE HUB  •  AUTO REJOIN"
+	title.TextColor3 = Color3.fromRGB(245, 232, 190)
+	title.Font = Enum.Font.GothamBold
+	title.TextSize = 16
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.Parent = header
+
+	local closeBtn = Instance.new("TextButton")
+	closeBtn.Size = UDim2.fromOffset(32, 32)
+	closeBtn.Position = UDim2.new(1, -46, 0, 12)
+	closeBtn.BackgroundColor3 = Color3.fromRGB(28, 30, 40)
+	closeBtn.Text = "×"
+	closeBtn.TextColor3 = Color3.fromRGB(220, 220, 230)
+	closeBtn.Font = Enum.Font.GothamBold
+	closeBtn.TextSize = 18
+	closeBtn.Parent = header
+	Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 10)
+	closeBtn.MouseButton1Click:Connect(function()
+		screenGui:Destroy()
+	end)
+
+	local holder = Instance.new("Frame")
+	holder.Size = UDim2.new(1, -36, 0, 134)
+	holder.Position = UDim2.fromOffset(18, 68)
+	holder.BackgroundTransparency = 1
+	holder.Parent = main
+
+	local layout = Instance.new("UIListLayout", holder)
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.Padding = UDim.new(0, 12)
+
+	local statusLabel = Instance.new("TextLabel")
+	statusLabel.Size = UDim2.new(1, -36, 0, 34)
+	statusLabel.Position = UDim2.new(0, 18, 1, -46)
+	statusLabel.BackgroundColor3 = Color3.fromRGB(20, 22, 30)
+	statusLabel.TextColor3 = Color3.fromRGB(212, 175, 55)
+	statusLabel.Font = Enum.Font.GothamMedium
+	statusLabel.TextSize = 12
+	statusLabel.Text = "الوضع الحالي: " .. (activeMode or loadMode() or "لا يوجد")
+	statusLabel.Parent = main
+	Instance.new("UICorner", statusLabel).CornerRadius = UDim.new(0, 10)
+
+	local function createLuxuryButton(labelText, tagText, accentColor, modeId)
+		local btn = Instance.new("TextButton")
+		btn.Size = UDim2.new(0.333, -8, 1, 0)
+		btn.BackgroundColor3 = Color3.fromRGB(24, 27, 38)
+		btn.Text = ""
+		btn.AutoButtonColor = false
+		btn.Parent = holder
+		Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 14)
+
+		local bStroke = Instance.new("UIStroke", btn)
+		bStroke.Color = accentColor
+		bStroke.Transparency = 0.55
+		bStroke.Thickness = 1.2
+
+		local top = Instance.new("TextLabel")
+		top.Size = UDim2.new(1, -12, 0, 34)
+		top.Position = UDim2.fromOffset(6, 26)
+		top.BackgroundTransparency = 1
+		top.Text = labelText
+		top.TextColor3 = Color3.fromRGB(255, 255, 255)
+		top.Font = Enum.Font.GothamBold
+		top.TextSize = 16
+		top.Parent = btn
+
+		local desc = Instance.new("TextLabel")
+		desc.Size = UDim2.new(1, -12, 0, 36)
+		desc.Position = UDim2.fromOffset(6, 64)
+		desc.BackgroundTransparency = 1
+		desc.Text = tagText .. "\nAutoExec + Rejoin"
+		desc.TextColor3 = accentColor
+		desc.Font = Enum.Font.GothamMedium
+		desc.TextSize = 11
+		desc.Parent = btn
+
+		btn.MouseEnter:Connect(function()
+			TweenService:Create(btn, TweenInfo.new(0.18), {BackgroundColor3 = Color3.fromRGB(36, 40, 56)}):Play()
+			TweenService:Create(bStroke, TweenInfo.new(0.18), {Transparency = 0.1}):Play()
+		end)
+		btn.MouseLeave:Connect(function()
+			TweenService:Create(btn, TweenInfo.new(0.18), {BackgroundColor3 = Color3.fromRGB(24, 27, 38)}):Play()
+			TweenService:Create(bStroke, TweenInfo.new(0.18), {Transparency = 0.55}):Play()
+		end)
+
+		btn.MouseButton1Click:Connect(function()
+			armAutoExec(modeId)
+			statusLabel.Text = "تم تجهيز [" .. labelText .. "] — جاري الريجوين..."
+			doRejoin(statusLabel)
+		end)
+	end
+
+	createLuxuryButton("الأولى", "خيار 1", Color3.fromRGB(212, 175, 55), "Option_1")
+	createLuxuryButton("الثانية", "خيار 2", Color3.fromRGB(90, 200, 250), "Option_2")
+	createLuxuryButton("الثالثة", "خيار 3", Color3.fromRGB(160, 235, 170), "Option_3")
+
+	-- سحب الواجهة
+	local dragging, dragStart, startPos
+	header.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			dragStart = input.Position
+			startPos = main.Position
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			local delta = input.Position - dragStart
+			main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = false
+		end
+	end)
+end
+
+-- ربط الدالة عالمياً عشان ترجع تفتح الواجهة بعد الريجوين
+pcall(function()
+	getgenv().DEVICE_HUB_MOUNT_UI = mountUI
+end)
+
+local saved = loadMode()
+if saved then
+	runModeLogic(saved)
+end
+mountUI(saved)
